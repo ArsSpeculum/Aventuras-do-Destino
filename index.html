@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aventuras do Destino — RPG de aventura em pixel art, jogável direto no navegador.">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Aventuras do Destino</title>
+    <link rel="icon" type="image/svg+xml" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" fill="%231a1a2e"/><rect x="7" y="1" width="2" height="9" fill="%2380deea"/><rect x="7" y="1" width="1" height="3" fill="%23e0f7fa"/><rect x="4" y="10" width="8" height="2" fill="%23ffeb3b"/><rect x="7" y="12" width="2" height="3" fill="%235d4037"/><rect x="6" y="15" width="4" height="1" fill="%2300838f"/></svg>'>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="game-container">
+        <div id="title-screen">
+            <h1>Aventuras do Destino</h1>
+            <div class="menu">
+                <button id="new-game-btn" disabled>Novo Jogo</button>
+                <button id="load-game-btn" disabled>Carregar Jogo</button>
+                <button id="difficulty-btn">Dificuldade: Fácil</button>
+                <button id="music-toggle-btn">Música On/Off</button>
+                <button id="help-btn">Controles</button>
+            </div>
+            <p id="loading-text">A carregar...</p>
+        </div>
+
+        <div id="end-screen">
+            <h1>FIM</h1>
+            <p>Você derrotou o Golem de Cristal e conquistou a Espada de Cristal!</p>
+            <p id="final-time-text" style="margin-top: 20px; color: #ffeb3b;"></p>
+            <div class="menu">
+                <button id="restart-btn">Jogar Novamente</button>
+            </div>
+        </div>
+
+        <canvas id="game-canvas"></canvas>
+        <div id="hud">
+            <div class="hud-section hud-level-section">
+                <span id="hud-level"></span>
+            </div>
+            <div class="hud-section hud-bar-section">
+                <span class="hud-tag">HP</span>
+                <div class="hud-bar-track"><div id="hud-hp-fill" class="hud-bar-fill hp-fill"></div></div>
+                <span id="hud-hp-text" class="hud-bar-text"></span>
+            </div>
+            <div class="hud-section hud-bar-section">
+                <span class="hud-tag">MP</span>
+                <div class="hud-bar-track"><div id="hud-mp-fill" class="hud-bar-fill mp-fill"></div></div>
+                <span id="hud-mp-text" class="hud-bar-text"></span>
+            </div>
+            <div class="hud-section hud-gold-section">
+                <span id="hud-gold"></span>
+            </div>
+            <div class="hud-section hud-icon-section">
+                <button class="hud-icon-btn" id="icon-inventory-btn" title="Inventário (I)">🎒</button>
+                <button class="hud-icon-btn" id="icon-status-btn" title="Status do herói (C)">🧑</button>
+                <button class="hud-icon-btn" id="icon-journal-btn" title="Diário de missões (Q)">📖</button>
+                <button class="hud-icon-btn" id="icon-pause-btn" title="Menu de pausa (ESC)">⚙️</button>
+            </div>
+        </div>
+        <div id="minimap-container">
+            <canvas id="minimap-canvas" width="120" height="80"></canvas>
+        </div>
+        <div id="touch-controls">
+            <div id="touch-dpad">
+                <button id="touch-up" class="touch-btn dpad-up" aria-label="Cima">▲</button>
+                <button id="touch-left" class="touch-btn dpad-left" aria-label="Esquerda">◀</button>
+                <button id="touch-right" class="touch-btn dpad-right" aria-label="Direita">▶</button>
+                <button id="touch-down" class="touch-btn dpad-down" aria-label="Baixo">▼</button>
+            </div>
+            <button id="touch-interact-btn" class="touch-btn" aria-label="Interagir">✅</button>
+        </div>
+        <div id="notification-box"></div>
+
+        <div id="intro-overlay">
+            <div class="help-panel" style="max-width: 560px;">
+                <h2>Aventuras do Destino</h2>
+                <p style="line-height: 2; font-size: 0.8em;">Há muito tempo, a Espada de Cristal mantinha o reino em paz. Quando ela foi roubada e levada às profundezas da Caverna de Cristal, criaturas começaram a surgir das sombras.</p>
+                <p style="line-height: 2; font-size: 0.8em;">Você é o aventureiro escolhido. Atravesse a floresta, prove seu valor no templo e recupere a Espada de Cristal das garras do Golem de Cristal.</p>
+                <p style="margin-top: 24px; color: #ffeb3b;">Cada inimigo teme um elemento. Descubra quais e lute com estratégia.</p>
+                <button id="intro-start-btn" style="margin-top: 24px; font-family: inherit; padding: 12px 24px; cursor: pointer;">Começar a Jornada</button>
+            </div>
+        </div>
+
+        <div id="status-screen">
+            <button class="close-x" id="status-close-btn" title="Fechar">✕</button>
+            <div class="help-panel" style="min-width: 360px; text-align: left;">
+                <h2 class="screen-title">🧑 Herói</h2>
+                <p id="status-body" style="line-height: 2; font-size: 0.8em;"></p>
+                <div id="status-equipment-slots" class="equip-slots"></div>
+                <p style="text-align: center; margin-top: 16px; color: #ccc;">Pressione 'C' ou 'ESC' para fechar</p>
+            </div>
+        </div>
+
+        <div id="journal-screen">
+            <button class="close-x" id="journal-close-btn" title="Fechar">✕</button>
+            <div class="help-panel" style="min-width: 420px; text-align: left;">
+                <h2 class="screen-title">📖 Diário de Missões</h2>
+                <div id="journal-body" style="line-height: 1.8; font-size: 0.8em;"></div>
+                <p style="text-align: center; margin-top: 16px; color: #ccc;">Pressione 'Q' ou 'ESC' para fechar</p>
+            </div>
+        </div>
+
+        <div id="help-overlay">
+            <div class="help-panel">
+                <h2 class="screen-title">🎮 Controles</h2>
+                <p>Mover: Setas ou W A S D</p>
+                <p>Interagir / Confirmar: Enter</p>
+                <p>🎒 Inventário: I (ou clique no ícone)</p>
+                <p>🧑 Status do herói: C (ou clique no ícone)</p>
+                <p>📖 Diário de missões: Q (ou clique no ícone)</p>
+                <p>⚙️ Menu de pausa: ESC no mapa (ou clique no ícone)</p>
+                <p>Salvar (no mapa): P</p>
+                <p>Fechar telas: ESC ou botão "✕"</p>
+                <p style="margin-top: 20px; color: #ccc;">Pressione qualquer tecla para fechar</p>
+            </div>
+        </div>
+
+        <div id="skill-overlay">
+            <div class="help-panel" style="min-width: 420px;">
+                <h2 id="skill-choice-title" class="screen-title">🌟 Caminho do Herói</h2>
+                <p style="color:#ccc; font-size:0.75em; margin-bottom: 8px;">Escolha um aprimoramento (permanente):</p>
+                <div id="skill-choice-options" class="menu" style="margin-top: 8px;"></div>
+            </div>
+        </div>
+
+        <div id="pause-overlay">
+            <button class="close-x" id="pause-close-btn" title="Fechar">✕</button>
+            <div class="help-panel" style="min-width: 300px;">
+                <h2 class="screen-title">⏸️ Pausa</h2>
+                <div class="menu" style="margin-top: 16px;">
+                    <button id="resume-btn">Continuar</button>
+                    <button id="pause-save-btn">Salvar</button>
+                    <button id="pause-help-btn">Controles</button>
+                    <button id="pause-minimap-btn">Mini-mapa: Desativado</button>
+                    <button id="pause-title-btn">Voltar ao Título</button>
+                </div>
+                <p style="margin-top: 16px; color: #ccc;">Pressione 'ESC' para continuar</p>
+            </div>
+        </div>
+
+        <div id="dialogue-box">
+            <p id="dialogue-text"></p>
+            <span id="dialogue-prompt">▼</span>
+        </div>
+
+        <div id="combat-screen">
+            <div class="combat-entity" id="enemy-combat-display">
+                <img id="enemy-combat-avatar">
+                <div class="info-box">
+                    <h2 id="enemy-name"></h2>
+                    <p id="enemy-hp-text"></p>
+                    <div class="hp-bar-container">
+                        <div id="enemy-hp-bar" class="hp-bar"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="combat-action-menu"></div>
+            <div id="combat-menu">
+                <button id="attack-btn">⚔️ Atacar</button>
+                <button id="magic-btn">✨ Magia</button>
+                <button id="defend-btn">🛡️ Defender</button>
+                <button id="item-btn">🎒 Itens</button>
+                <button id="flee-btn">💨 Fugir</button>
+            </div>
+            <div class="combat-entity" id="player-combat-display">
+                <div class="info-box">
+                    <h2 id="player-name">Herói</h2>
+                    <p id="player-hp-text"></p>
+                    <div class="hp-bar-container">
+                        <div id="player-hp-bar" class="hp-bar"></div>
+                    </div>
+                </div>
+                <img id="player-combat-avatar">
+            </div>
+        </div>
+
+        <div id="inventory-screen">
+            <button class="close-x" id="inventory-close-btn" title="Fechar">✕</button>
+            <div class="screen-container">
+                <div class="inventory-section main-section">
+                    <h2 class="screen-title">🎒 Inventário</h2>
+                    <ul id="inventory-list" class="item-list"></ul>
+                </div>
+                <div class="inventory-section details-section">
+                    <h3>Detalhes</h3>
+                    <p id="item-description"></p>
+                    <div id="item-actions">
+                        <button id="use-item-btn" style="display: none;">Usar</button>
+                        <button id="equip-item-btn" style="display: none;">Equipar</button>
+                    </div>
+                </div>
+            </div>
+             <p style="text-align: center; margin-top: 20px;">Pressione 'I' para fechar</p>
+        </div>
+
+        <div id="shop-screen">
+            <button class="close-x" id="shop-close-btn" title="Fechar">✕</button>
+             <h2 class="screen-title" style="margin-bottom: 10px;">🛒 Loja do Viajante</h2>
+            <div class="screen-container">
+                <div class="inventory-section main-section">
+                    <h3>Itens à Venda</h3>
+                    <ul id="shop-list" class="item-list"></ul>
+                </div>
+                <div class="inventory-section main-section">
+                    <h3>O seu Inventário</h3>
+                    <ul id="player-inventory-shop" class="item-list"></ul>
+                </div>
+                <div class="inventory-section details-section">
+                    <h3>O seu Ouro: <span id="player-gold-shop"></span></h3>
+                    <p id="shop-item-description"></p>
+                    <div id="shop-actions">
+                        <button id="buy-item-btn" style="display: none;">Comprar</button>
+                        <button id="sell-item-btn" style="display: none;">Vender</button>
+                    </div>
+                </div>
+            </div>
+             <p style="text-align: center; margin-top: 20px;">Pressione 'ESC' para fechar</p>
+        </div>
+    </div>
+
+    <!-- Módulos carregados em ordem de dependência -->
+    <script src="js/config.js"></script>
+    <script src="js/dom.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/assets.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/combat.js"></script>
+    <script src="js/shop.js"></script>
+    <script src="js/save.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
