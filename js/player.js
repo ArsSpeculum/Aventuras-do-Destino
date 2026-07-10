@@ -12,14 +12,32 @@ function checkPassiveAchievements() {
     if (!player || !player.level) return;
     if (player.level >= 5) unlockAchievement('level5');
     if (player.gold >= 1000) unlockAchievement('rich');
-    const side = ['clearRuins', 'clearSwamp', 'bringShards', 'clearCrypt'];
+    // Secundárias dos DOIS atos (Fase 12): as de limpar Picos/Fortaleza/Cidadela são
+    // "principais" (destrancam o caminho ao fim) e não contam aqui.
+    const side = ['clearRuins', 'clearSwamp', 'bringShards', 'clearCrypt', 'bringFeathers', 'bringEmbers', 'clearCitadel'];
     if (player.quests && side.every(k => player.quests[k] === 'done')) unlockAchievement('allSide');
-    if (player.visitedMaps && player.visitedMaps.length >= 6) unlockAchievement('explorer');
+    if (player.visitedMaps && player.visitedMaps.length >= 9) unlockAchievement('explorer');
+}
+
+// --- MISSÕES (conclusão genérica, data-driven) ---
+// Marca a missão como concluída e aplica a recompensa definida em questData
+// (ouro + itens). A notificação usa questData[key].notice, se existir —
+// missões de entrega (fetch) preferem falar pela boca do NPC e não têm notice.
+function completeQuest(key) {
+    const q = questData[key];
+    player.quests = player.quests || {};
+    if (!q || player.quests[key] === 'done') return;
+    player.quests[key] = 'done';
+    const r = q.reward || {};
+    if (r.gold) player.gold += r.gold;
+    (r.items || []).forEach(it => player.inventory.push(it));
+    updateHUD();
+    if (q.notice) setTimeout(() => showNotification(q.notice), 1400);
 }
 
 // --- LÓGICA DO JOGADOR E ITENS ---
 function getPlayerStats() {
-    const stats = { baseDamage: player.baseDamage, maxHp: player.baseMaxHp };
+    const stats = { baseDamage: player.baseDamage, maxHp: player.baseMaxHp, magicPower: player.magicPower || 0 };
     if (player.equipment.weapon && allItems[player.equipment.weapon]) {
         stats.damage = stats.baseDamage + allItems[player.equipment.weapon].effect.damage;
     } else {
@@ -29,12 +47,13 @@ function getPlayerStats() {
     if (player.equipment.armor && allItems[player.equipment.armor]) {
         stats.defense += allItems[player.equipment.armor].effect.defense;
     }
-    // Acessório: efeitos passivos (ataque, defesa e/ou HP máximo).
+    // Acessório: efeitos passivos (ataque, defesa, HP máximo e/ou poder mágico).
     if (player.equipment.accessory && allItems[player.equipment.accessory]) {
         const acc = allItems[player.equipment.accessory].effect || {};
         if (acc.damage) stats.damage += acc.damage;
         if (acc.defense) stats.defense += acc.defense;
         if (acc.maxHp) stats.maxHp += acc.maxHp;
+        if (acc.magicPower) stats.magicPower += acc.magicPower;
     }
     return stats;
 }
@@ -124,7 +143,7 @@ function checkLevelUp() {
         player.xpToNextLevel = Math.floor(player.xpToNextLevel * 1.5);
         player.baseMaxHp += 15;
         player.baseDamage += 3;
-        player.maxMp += 8;
+        player.maxMp += 10;
         player.hp = getPlayerStats().maxHp;
         player.mp = player.maxMp;
         showNotification(`Você subiu para o nível ${player.level}!`);
@@ -147,30 +166,23 @@ function checkLevelUp() {
     }
 }
 
+// Classe do herói: definida pela escolha do nível 3 (null antes disso).
+function playerClass() {
+    return (player.skillChoices && player.skillChoices[3]) || null;
+}
+
 // Aplica o aprimoramento escolhido (permanente) e registra a escolha.
-function applySkillChoice(level, branch) {
+// Genérico: lê opt.effects (atk/def/hp/magic/mp/spell) — o conteúdo mora em skillChoices (data.js).
+function applySkillChoice(level, opt) {
     player.skillChoices = player.skillChoices || {};
-    if (level === 3) {
-        if (branch === 'warrior') {
-            if (!player.spells.includes('empower')) player.spells.push('empower');
-            player.baseDamage += 2;
-        } else {
-            player.magicPower = (player.magicPower || 0) + 6;
-            player.maxMp += 15;
-            player.mp = player.maxMp;
-        }
-    } else if (level === 5) {
-        if (branch === 'warrior') {
-            player.baseMaxHp += 25;
-            player.baseDefense += 3;
-            player.hp = getPlayerStats().maxHp;
-        } else {
-            player.magicPower = (player.magicPower || 0) + 8;
-            player.maxMp += 25;
-            player.mp = player.maxMp;
-        }
-    }
-    player.skillChoices[level] = branch;
+    const fx = opt.effects || {};
+    if (fx.spell && spells[fx.spell] && !player.spells.includes(fx.spell)) player.spells.push(fx.spell);
+    if (fx.atk) player.baseDamage += fx.atk;
+    if (fx.def) player.baseDefense += fx.def;
+    if (fx.hp) { player.baseMaxHp += fx.hp; player.hp = getPlayerStats().maxHp; }
+    if (fx.magic) player.magicPower = (player.magicPower || 0) + fx.magic;
+    if (fx.mp) { player.maxMp += fx.mp; player.mp = player.maxMp; }
+    player.skillChoices[level] = opt.branch;
     updateHUD();
 }
 
@@ -189,13 +201,17 @@ function showSkillChoice(level, sessionId) {
         return;
     }
     currentState = GameState.SKILL_CHOICE;
-    skillChoiceTitle.textContent = '🌟 ' + choice.title;
+    const cls = playerClass();
+    // Sem classe ainda (só possível em fluxo fora de ordem): decide a classe agora.
+    const applyLevel = (choice.byClass && !cls) ? 3 : level;
+    const opts = choice.options || (cls ? choice.byClass[cls] : skillChoices[3].options);
+    skillChoiceTitle.textContent = '🌟 ' + (choice.byClass && !cls ? skillChoices[3].title : choice.title);
     skillChoiceOptions.innerHTML = '';
-    choice.options.forEach(opt => {
+    opts.forEach(opt => {
         const btn = document.createElement('button');
         btn.innerHTML = `<strong>${opt.name}</strong><br><span style="font-size:0.7em;">${opt.desc}</span>`;
         btn.onclick = () => {
-            applySkillChoice(level, opt.branch);
+            applySkillChoice(applyLevel, opt);
             skillOverlay.style.display = 'none';
             currentState = GameState.ROAMING;
             showNotification(`${opt.name} escolhido!`);

@@ -109,32 +109,44 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 20px;
+    padding: 12px;
     box-sizing: border-box;
+    overflow: hidden;
 }
 .combat-entity {
     display: flex;
     flex-direction: column;
     align-items: center;
     position: relative;
+    flex-shrink: 0;
 }
 .combat-entity img {
-    width: 128px;
-    height: 128px;
-    margin-bottom: 10px;
+    width: 96px;
+    height: 96px;
+    margin-bottom: 6px;
     transition: transform 0.1s;
 }
 .info-box {
     width: 300px;
-    padding: 10px;
+    padding: 6px 10px;
     background-color: rgba(0,0,0,0.3);
     border: 2px solid #4a4a6e;
     border-radius: 8px;
     text-align: center;
 }
+/* Compacta o bloco de nome/HP no combate para o herói caber na tela. */
+.info-box h2 {
+    font-size: 0.8em;
+    margin: 2px 0 4px;
+}
+.info-box p {
+    font-size: 0.6em;
+    line-height: 1.5;
+    margin: 2px 0;
+}
 .hp-bar-container {
     width: 100%;
-    height: 20px;
+    height: 16px;
     background-color: #333;
     border: 2px solid #fff;
     border-radius: 5px;
@@ -149,7 +161,7 @@ body {
 #combat-menu {
     display: flex;
     gap: 15px;
-    margin-top: 20px;
+    margin-top: 8px;
 }
 #combat-menu button {
      background: linear-gradient(145deg, #e74c3c, #c0392b);
@@ -174,9 +186,9 @@ body {
 }
 #combat-menu button {
     font-size: 0.85em;
-    padding: 14px 20px;
+    padding: 10px 18px;
 }
-#intro-overlay {
+#intro-overlay, #act-overlay {
     position: absolute;
     inset: 0;
     background-color: rgba(0,0,0,0.95);
@@ -671,6 +683,7 @@ body {
 .status-burn { background: rgba(230, 74, 25, 0.35); color: #ffab91; }
 .status-poison { background: rgba(76, 175, 80, 0.35); color: #a5d6a7; }
 .status-stun { background: rgba(255, 193, 7, 0.35); color: #ffe082; }
+.status-freeze { background: rgba(3, 155, 229, 0.35); color: #81d4fa; }
 .status-generic { background: rgba(158, 158, 158, 0.35); color: #eeeeee; }
 .buff-chip { background: rgba(33, 150, 243, 0.35); color: #90caf9; }
 

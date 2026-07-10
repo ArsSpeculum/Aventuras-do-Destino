@@ -47,6 +47,8 @@ function drawMap() {
     const layout = gameMaps[player.currentMap].layout;
     const tileMap = {
         'G': imageCache.grass,
+        'A': imageCache.tree,
+        'm': imageCache.mud,
         'W': imageCache.water,
         'F': imageCache.temple_floor,
         'X': imageCache.temple_wall,
@@ -54,8 +56,16 @@ function drawMap() {
         'c': imageCache.crystal_floor,
         'K': imageCache.crypt_wall,
         'k': imageCache.crypt_floor,
+        'S': imageCache.ice_wall,
+        's': imageCache.snow,
+        'o': imageCache.obsidian_floor,
+        'O': imageCache.obsidian_wall,
+        'L': imageCache.lava,
+        't': imageCache.dusk_floor,
+        'T': imageCache.dusk_wall,
         'P': imageCache.portal,
         'E': imageCache.portal,
+        'Q': imageCache.portal,
     };
     for (let y = 0; y < layout.length; y++) {
         for (let x = 0; x < layout[y].length; x++) {
@@ -70,13 +80,22 @@ function drawMap() {
 // Mapeia o item equipado para o sprite-camada correspondente (ou null).
 function playerArmorSprite() {
     const a = player.equipment && player.equipment.armor;
+    if (a === 'runic_armor') return 'armor_runic';
     if (a === 'crystal_armor') return 'armor_crystal';
     if (a === 'iron_armor') return 'armor_iron';
     if (a === 'leather_armor') return 'armor_leather';
     return null;
 }
+// Chapelaria de classe (nível 3): elmo do guerreiro ou chapéu do mago.
+function playerHeadSprite() {
+    const cls = player.skillChoices && player.skillChoices[3];
+    if (cls === 'warrior') return 'head_warrior';
+    if (cls === 'mage') return 'head_mage';
+    return null;
+}
 function playerWeaponSprite() {
     const w = player.equipment && player.equipment.weapon;
+    if (w === 'runic_sword') return 'weapon_runic';
     if (w === 'crystal_sword') return 'weapon_crystal';
     if (w === 'iron_sword') return 'weapon_iron';
     if (w === 'wooden_sword') return 'weapon_wooden';
@@ -88,6 +107,8 @@ function drawPlayer() {
     ctx.drawImage(imageCache.player, player.x, player.y, player.size, player.size);
     const arm = playerArmorSprite();
     if (arm && imageCache[arm]) ctx.drawImage(imageCache[arm], player.x, player.y, player.size, player.size);
+    const head = playerHeadSprite();
+    if (head && imageCache[head]) ctx.drawImage(imageCache[head], player.x, player.y, player.size, player.size);
     const wep = playerWeaponSprite();
     if (wep && imageCache[wep]) ctx.drawImage(imageCache[wep], player.x, player.y, player.size, player.size);
 }
@@ -101,6 +122,8 @@ function buildPlayerAvatar() {
     if (imageCache.player) g.drawImage(imageCache.player, 0, 0, 16, 16);
     const arm = playerArmorSprite();
     if (arm && imageCache[arm]) g.drawImage(imageCache[arm], 0, 0, 16, 16);
+    const head = playerHeadSprite();
+    if (head && imageCache[head]) g.drawImage(imageCache[head], 0, 0, 16, 16);
     const wep = playerWeaponSprite();
     if (wep && imageCache[wep]) g.drawImage(imageCache[wep], 0, 0, 16, 16);
     return c.toDataURL();
@@ -168,8 +191,8 @@ function drawMinimap() {
             if (!explored.has(x + ',' + y)) continue;
             const tile = layout[y][x];
             let color;
-            if (tile === 'P' || tile === 'E') color = MINIMAP_PORTAL_COLOR;
-            else if (tile === 'G' || tile === 'F' || tile === 'c' || tile === 'k') color = 'rgba(210,210,210,0.35)';
+            if (mapData.exits && mapData.exits[tile]) color = MINIMAP_PORTAL_COLOR;
+            else if (tile === 'G' || tile === 'F' || tile === 'c' || tile === 'k' || tile === 's' || tile === 'o' || tile === 't' || tile === 'm') color = 'rgba(210,210,210,0.35)';
             else color = 'rgba(90,90,100,0.55)';
             minimapCtx.fillStyle = color;
             minimapCtx.fillRect(x * scaleX, y * scaleY, Math.ceil(scaleX), Math.ceil(scaleY));
@@ -305,7 +328,7 @@ function renderStatusScreen() {
         `MP: ${player.mp} / ${player.maxMp}<br>` +
         `Ataque: ${stats.damage}<br>` +
         `Defesa: ${stats.defense}<br>` +
-        (player.magicPower ? `Poder mágico: +${player.magicPower}<br>` : '') +
+        (stats.magicPower ? `Poder mágico: +${stats.magicPower}<br>` : '') +
         `Ouro: ${player.gold}<br>` +
         `Magias: ${spellNames}`;
     statusEquipmentSlots.innerHTML =

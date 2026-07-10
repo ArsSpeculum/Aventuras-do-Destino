@@ -4,10 +4,17 @@ const PLAYER_CRIT_CHANCE = 0.2;   // 20% de chance de acerto crítico
 const PLAYER_CRIT_MULT = 1.7;     // multiplicador do crítico
 const DEFEND_MP_GAIN = 8;         // MP recuperado ao Defender
 const WEAKNESS_MULT = 1.5;        // dano mágico extra contra fraqueza elemental
+const RESIST_MULT = 0.5;          // dano mágico reduzido contra resistência elemental (Fase 11)
 
 function startCombat(enemy) {
     currentState = GameState.COMBAT;
     chasingEnemy = null;
+    // Encerra qualquer diálogo aberto ao entrar em combate: se o inimigo alcança
+    // o jogador durante uma conversa, a caixa de diálogo ficava presa na tela.
+    if (activeNpc) { activeNpc.dialogueIndex = 0; activeNpc = null; }
+    clearInterval(dialogueInterval);
+    isTyping = false;
+    dialogueBox.style.display = 'none';
     screenTransition();
     gameCanvas.style.display = 'none';
     hideGameChrome();
@@ -31,6 +38,7 @@ function startCombat(enemy) {
         currentCombatEnemy.name = 'Élite ' + currentCombatEnemy.name;
     }
     currentCombatEnemy.statuses = [];
+    currentCombatEnemy.minion = null;
     player.combatStatuses = [];
     player.combatBuffs = [];
 
@@ -45,7 +53,8 @@ function startCombat(enemy) {
 const STATUS_META = {
     burn: { icon: '🔥', label: 'Queimando', cls: 'status-burn' },
     poison: { icon: '☠️', label: 'Envenenado', cls: 'status-poison' },
-    stun: { icon: '💫', label: 'Atordoado', cls: 'status-stun' }
+    stun: { icon: '💫', label: 'Atordoado', cls: 'status-stun' },
+    freeze: { icon: '❄️', label: 'Congelado', cls: 'status-freeze' }
 };
 // Badges com ícone para status ativos (queimadura, veneno, atordoamento...).
 function statusChips(statuses) {
@@ -74,12 +83,21 @@ function updateCombatUI() {
     const playerChips = statusChips(player.combatStatuses) + buffChips(player.combatBuffs);
     playerHPText.innerHTML = `HP: ${player.hp} / ${stats.maxHp} | MP: ${player.mp} / ${player.maxMp}` + (playerChips ? `<br>${playerChips}` : '');
     playerHPBar.style.width = `${(player.hp / stats.maxHp) * 100}%`;
-    const enemyChips = statusChips(currentCombatEnemy.statuses);
+    const minionChip = currentCombatEnemy.minion
+        ? `<span class="status-chip status-generic">\u{1F47E} ${currentCombatEnemy.minion.name}: ${currentCombatEnemy.minion.hp} HP</span>` : '';
+    const enemyChips = statusChips(currentCombatEnemy.statuses) + minionChip;
     enemyHPText.innerHTML = `HP: ${currentCombatEnemy.hp} / ${currentCombatEnemy.maxHp}` + (enemyChips ? `<br>${enemyChips}` : '');
     enemyHPBar.style.width = `${(currentCombatEnemy.hp / currentCombatEnemy.maxHp) * 100}%`;
 }
 
 function endCombat(win) {
+    // Chefe em 2 fases (Fase 12): zerar o HP da 1ª forma não vence o combate —
+    // a forma seguinte assume, com stats/IA/fraqueza próprios. Recompensas, quests
+    // e fim de jogo só valem quando a ÚLTIMA forma cai.
+    if (win && currentCombatEnemy.nextPhase) {
+        transformBoss(currentCombatEnemy.nextPhase);
+        return;
+    }
     if (win) {
         enemyCombatAvatar.classList.add('enemy-dying');
         unlockAchievement('firstBlood');
@@ -90,43 +108,27 @@ function endCombat(win) {
         player.xp += currentCombatEnemy.xpReward;
         if(currentCombatEnemy.itemDrop) player.inventory.push(currentCombatEnemy.itemDrop);
         showNotification(`Vitória! +${currentCombatEnemy.goldReward} Ouro, +${currentCombatEnemy.xpReward} XP`);
+        // Devolve o ouro que o Diabrete havia roubado durante a luta.
+        if (currentCombatEnemy.goldStolen) {
+            player.gold += currentCombatEnemy.goldStolen;
+            setTimeout(() => showNotification(`Você recuperou ${currentCombatEnemy.goldStolen} de ouro roubado!`), 500);
+        }
         playSfx('victory');
         checkLevelUp();
 
-        // Missão: derrotar o Golem de Pedra que guardava o templo.
-        if (currentCombatEnemy.type === 'golem' && player.quests && player.quests.defeatGolem === 'active') {
-            player.quests.defeatGolem = 'done';
-            player.gold += 120;
-            player.inventory.push('small_potion', 'small_potion');
-            setTimeout(() => showNotification("Missão concluída! +120 Ouro e poções!"), 1400);
-        }
-
-        // Missão: limpar as Ruínas Antigas (derrotar todos os seus guardiões).
-        if (player.currentMap === 'ruins' && player.quests && player.quests.clearRuins === 'active'
-            && gameMaps.ruins.enemies.every(e => !e.isAlive)) {
-            player.quests.clearRuins = 'done';
-            player.gold += 180;
-            player.inventory.push('small_potion', 'small_potion', 'mana_potion');
-            setTimeout(() => showNotification("Ruínas pacificadas! +180 Ouro e um suprimento de poções!"), 1400);
-        }
-
-        // Missão: drenar o Pântano Sombrio (derrotar todas as suas criaturas).
-        if (player.currentMap === 'swamp' && player.quests && player.quests.clearSwamp === 'active'
-            && gameMaps.swamp.enemies.every(e => !e.isAlive)) {
-            player.quests.clearSwamp = 'done';
-            player.gold += 220;
-            player.inventory.push('vitality_amulet');
-            setTimeout(() => showNotification("Pântano drenado! +220 Ouro e o Amuleto de Vitalidade!"), 1400);
-        }
-
-        // Missão: purificar a Cripta Esquecida (derrotar todos os mortos-vivos).
-        if (player.currentMap === 'crypt' && player.quests && player.quests.clearCrypt === 'active'
-            && gameMaps.crypt.enemies.every(e => !e.isAlive)) {
-            player.quests.clearCrypt = 'done';
-            player.gold += 300;
-            player.inventory.push('crystal_armor');
-            setTimeout(() => showNotification("Cripta purificada! +300 Ouro e a Armadura de Cristal!"), 1400);
-        }
+        // Missões data-driven: condição e recompensa vêm de questData.
+        // 'kill'     → derrotar um tipo de inimigo (ex.: o Golem do templo);
+        // 'clearMap' → derrotar todos os inimigos de um mapa.
+        // ('fetch' é tratado no diálogo do NPC — handleFetchQuest em world.js.)
+        Object.keys(questData).forEach(key => {
+            const q = questData[key];
+            if (!player.quests || player.quests[key] !== 'active') return;
+            const done =
+                (q.type === 'kill' && currentCombatEnemy.type === q.target) ||
+                (q.type === 'clearMap' && player.currentMap === q.map &&
+                    gameMaps[q.map].enemies.every(e => !e.isAlive));
+            if (done) completeQuest(key);
+        });
 
         // Drop garantido de chefe (data-driven em enemyTypes).
         if (currentCombatEnemy.bossDrop) {
@@ -135,23 +137,46 @@ function endCombat(win) {
             showNotification(`Você obteve ${allItems[currentCombatEnemy.bossDrop].name}!`);
         }
 
+        // Fim de ato (sem encerrar o jogo): cena curta de transição — a vitória
+        // sobre o Golem de Cristal fecha o Ato 1 e desperta o portal dos Picos.
+        if (currentCombatEnemy.endsAct) {
+            setTimeout(() => {
+                enemyCombatAvatar.classList.remove('enemy-dying');
+                combatScreen.style.display = 'none';
+                gameCanvas.style.display = 'block';
+                showGameChrome();
+                currentState = GameState.ACT_SCENE;
+                actOverlay.style.display = 'flex';
+            }, 1200);
+            return;
+        }
+
         // Só o chefe com triggersEnding encerra o jogo (permite chefes intermediários).
         if(currentCombatEnemy.triggersEnding){
             const totalMilliseconds = Date.now() - gameStartTime;
             const totalSeconds = Math.floor(totalMilliseconds / 1000);
             const minutes = Math.floor(totalSeconds / 60);
             const seconds = totalSeconds % 60;
+            // Epílogo expandido (Fase 12): considera os DOIS atos (0–7 secundárias)
+            // e dá um título final por completude. clearPeaks/clearFortress não contam
+            // (são obrigatórias para abrir o portal final).
             const q = player.quests || {};
-            const sideKeys = ['clearRuins', 'clearSwamp', 'bringShards', 'clearCrypt'];
+            const sideKeys = ['clearRuins', 'clearSwamp', 'bringShards', 'clearCrypt', 'bringFeathers', 'bringEmbers', 'clearCitadel'];
             const sideDone = sideKeys.filter(k => q[k] === 'done').length;
             const sideTotal = sideKeys.length;
             let epilogue = `Tempo final: ${minutes}m ${seconds}s`;
             epilogue += ` — Nível ${player.level}`;
             epilogue += ` — Missões secundárias: ${sideDone}/${sideTotal}`;
-            if (sideDone === sideTotal) epilogue += " — Herói Lendário: você desbravou todo o reino!";
-            else if (sideDone >= sideTotal / 2) epilogue += " — Você explorou boa parte dos segredos do reino.";
+            if (sideDone === sideTotal) epilogue += " — Lenda Eterna: dois atos, e nenhum segredo deixado para trás!";
+            else if (sideDone >= 5) epilogue += " — Herói de Dois Atos: o reino inteiro canta seus feitos.";
+            else if (sideDone >= 3) epilogue += " — Você explorou boa parte dos segredos do reino.";
             else epilogue += " — O reino ainda guarda segredos por explorar.";
             finalTimeText.textContent = epilogue;
+
+            // Conquistas de fim de jogo (Fase 12).
+            unlockAchievement('dawn');
+            if ((player.deaths || 0) === 0) unlockAchievement('flawless');
+            if (sideDone === sideTotal && player.visitedMaps && player.visitedMaps.length >= 9) unlockAchievement('completionist');
 
             currentState = GameState.END;
             setTimeout(() => {
@@ -179,6 +204,8 @@ function endCombat(win) {
     const savedData = localStorage.getItem('adventuresOfDestinySave');
     if (savedData) {
         initGame(JSON.parse(savedData));
+        // Derrota registrada APÓS recarregar (o reload substituiria o contador).
+        player.deaths = (player.deaths || 0) + 1;
         // Acorda com pelo menos metade do HP para não renascer moribundo.
         player.hp = Math.max(player.hp, Math.floor(getPlayerStats().maxHp / 2));
         player.combatStatuses = [];
@@ -186,6 +213,66 @@ function endCombat(win) {
     } else {
         initGame();
     }
+}
+
+// Chefe em 2 fases (Fase 12): troca a forma em plena tela de combate — novo nome,
+// sprite, stats (reescalados pela dificuldade) e padrão de IA. O id do inimigo do
+// mapa é preservado para que a morte final marque a instância certa.
+function transformBoss(nextKey) {
+    setCombatButtonsState(false);
+    const t = enemyTypes[nextKey];
+    const dm = DIFFICULTY[currentDifficulty] || DIFFICULTY.easy;
+    const id = currentCombatEnemy.id;
+    currentCombatEnemy = { id: id, type: nextKey, ...t };
+    currentCombatEnemy.maxHp = Math.round(t.maxHp * dm.enemyHp);
+    currentCombatEnemy.hp = currentCombatEnemy.maxHp;
+    currentCombatEnemy.damage = Math.max(1, Math.round(t.damage * dm.enemyDmg));
+    currentCombatEnemy.statuses = [];
+    currentCombatEnemy.minion = null;
+    currentCombatEnemy.charging = false;
+    currentCombatEnemy.defending = false;
+    enemyCombatAvatar.classList.add('enemy-dying');
+    showNotification('A coroa cai... mas a escuridão se recompõe!', 3000);
+    playSfx('defeat');
+    setTimeout(() => {
+        enemyCombatAvatar.classList.remove('enemy-dying');
+        enemyCombatAvatar.src = imageCache[nextKey].src;
+        enemyNameText.textContent = currentCombatEnemy.name;
+        showNotification(`${currentCombatEnemy.name} se ergue das sombras!`, 3000);
+        playSfx('magic');
+        updateCombatUI();
+        startPlayerTurn();
+    }, 1400);
+}
+
+// Lacaio invocado (2ª fase do chefe final): intercepta os golpes do jogador até
+// ser destruído — pressão para gastar turnos (ou usar magias fortes) nele.
+function hitMinion(damage) {
+    const m = currentCombatEnemy.minion;
+    m.hp -= damage;
+    showFloatingNumber(enemyCombatDisplay, damage, 'damage');
+    if (m.hp <= 0) {
+        currentCombatEnemy.minion = null;
+        showNotification(`O ${m.name} se desfaz em fumaça!`);
+    } else {
+        showNotification(`O ${m.name} intercepta o golpe! ${damage} de dano nele.`);
+    }
+}
+
+// Início do turno do jogador: se estiver Congelado (elemental de gelo), perde
+// o turno — o gelo derrete e a vez volta ao inimigo. Senão, libera os botões.
+function startPlayerTurn() {
+    if (currentState !== GameState.COMBAT) return;
+    const frozen = player.combatStatuses && player.combatStatuses.find(s => s.type === 'freeze');
+    if (frozen) {
+        player.combatStatuses = player.combatStatuses.filter(s => s.type !== 'freeze');
+        showNotification('Você está congelado e perde o turno!');
+        updateCombatUI();
+        setCombatButtonsState(false);
+        setTimeout(enemyTurn, 1200);
+        return;
+    }
+    setCombatButtonsState(true);
 }
 
 function setCombatButtonsState(enabled) {
@@ -232,6 +319,15 @@ attackBtn.addEventListener('click', () => {
     const isCrit = Math.random() < PLAYER_CRIT_CHANCE;
     let damage = Math.max(1, rawDamage - currentCombatEnemy.defense);
     if (isCrit) damage = Math.floor(damage * PLAYER_CRIT_MULT);
+    // O lacaio invocado intercepta o golpe no lugar do chefe.
+    if (currentCombatEnemy.minion) {
+        hitMinion(damage);
+        lungeAttack('player');
+        playSfx('hit');
+        updateCombatUI();
+        setTimeout(enemyTurn, 1000);
+        return;
+    }
     if (currentCombatEnemy.defending) { damage = Math.max(1, Math.floor(damage / 2)); currentCombatEnemy.defending = false; }
 
     currentCombatEnemy.hp -= damage;
@@ -283,9 +379,11 @@ function openCombatActionMenu(type) {
             const spell = spells[spellKey];
             const btn = document.createElement('button');
             let label = `${spell.name} (${spell.cost} MP)`;
-            // Dica de fraqueza: marca magias super eficazes contra o inimigo atual
+            // Dica de fraqueza (★) e de resistência (▽) contra o inimigo atual.
             if (spell.element && currentCombatEnemy.weakness === spell.element) {
                 label += ' ★';
+            } else if (spell.element && currentCombatEnemy.resist === spell.element) {
+                label += ' ▽';
             }
             btn.textContent = label;
             if (player.mp < spell.cost) btn.disabled = true;
@@ -342,9 +440,21 @@ function useMagic(spellKey) {
     playSfx('magic');
 
     if (spell.type === 'damage') {
-        let damage = spell.damage + (player.magicPower || 0);
+        let damage = spell.damage + getPlayerStats().magicPower;
         const isWeak = spell.element && currentCombatEnemy.weakness === spell.element;
+        // Resistência elemental (Fase 11): contraparte da fraqueza — o elemento
+        // "certo" contra um inimigo resistente causa metade do dano.
+        const isResisted = spell.element && currentCombatEnemy.resist === spell.element;
         if (isWeak) damage = Math.floor(damage * WEAKNESS_MULT);
+        else if (isResisted) damage = Math.max(1, Math.floor(damage * RESIST_MULT));
+        // O lacaio intercepta também as magias (sem fraqueza/resistência própria).
+        if (currentCombatEnemy.minion) {
+            hitMinion(damage);
+            lungeAttack('player');
+            updateCombatUI();
+            setTimeout(enemyTurn, 1000);
+            return;
+        }
         if (currentCombatEnemy.defending) { damage = Math.max(1, Math.floor(damage / 2)); currentCombatEnemy.defending = false; }
         currentCombatEnemy.hp -= damage;
         lungeAttack('player');
@@ -352,6 +462,8 @@ function useMagic(spellKey) {
         showFloatingNumber(enemyCombatDisplay, damage, isWeak ? 'crit' : 'damage');
         if (isWeak) {
             showNotification(`${spell.name} explora a fraqueza! ${damage} de dano!`);
+        } else if (isResisted) {
+            showNotification(`${currentCombatEnemy.name} resiste! Só ${damage} de dano.`);
         } else {
             showNotification(`Você usou ${spell.name} e causou ${damage} de dano!`);
         }
@@ -400,6 +512,7 @@ function enemyDecideAction() {
     const e = currentCombatEnemy;
     const hpFrac = e.hp / e.maxHp;
     if (e.canHeal && hpFrac < 0.35 && Math.random() < 0.5) return 'heal';
+    if (e.canSummon && !e.minion && Math.random() < 0.35) return 'summon';
     if (e.canCharge && hpFrac < 0.6 && Math.random() < 0.3) return 'charge';
     if (e.canDefend && Math.random() < 0.25) return 'defend';
     return 'attack';
@@ -427,11 +540,13 @@ function enemyTurn() {
         }
     }
 
-    // Tique de status do jogador (veneno causa dano por turno).
+    // Tique de status do jogador (DoTs: veneno E queimadura da salamandra causam
+    // dano por turno). Genérico: qualquer status com `damage` conta. O congelamento
+    // (sem damage) não entra aqui — é consumido em startPlayerTurn.
     if (player.combatStatuses && player.combatStatuses.length) {
         let poisonTotal = 0;
         player.combatStatuses.forEach(st => {
-            if (st.type === 'poison') { player.hp -= st.damage; poisonTotal += st.damage; st.turns--; }
+            if (st.damage) { player.hp -= st.damage; poisonTotal += st.damage; st.turns--; }
         });
         player.combatStatuses = player.combatStatuses.filter(s => s.turns > 0);
         if (poisonTotal > 0) {
@@ -460,7 +575,7 @@ function enemyTurn() {
             currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== 'stun');
             showNotification(`${currentCombatEnemy.name} está atordoado e perde o turno!`);
             updateCombatUI();
-            setCombatButtonsState(true);
+            startPlayerTurn();
             return;
         }
     }
@@ -487,7 +602,7 @@ function enemyTurn() {
             setTimeout(() => endCombat(false), 1000);
         } else {
             updateCombatUI();
-            setCombatButtonsState(true);
+            startPlayerTurn();
         }
         return;
     }
@@ -501,7 +616,16 @@ function enemyTurn() {
         showNotification(`${currentCombatEnemy.name} conjura uma cura (+${amount} HP)!`);
         playSfx('heal');
         updateCombatUI();
-        setCombatButtonsState(true);
+        startPlayerTurn();
+        return;
+    }
+    if (aiAction === 'summon') {
+        const dm = DIFFICULTY[currentDifficulty] || DIFFICULTY.easy;
+        currentCombatEnemy.minion = { name: 'Lacaio do Vazio', hp: Math.round(40 * dm.enemyHp) };
+        showNotification(`${currentCombatEnemy.name} invoca um Lacaio do Vazio! Ele intercepta seus golpes!`, 3000);
+        playSfx('magic');
+        updateCombatUI();
+        startPlayerTurn();
         return;
     }
     if (aiAction === 'charge') {
@@ -509,7 +633,7 @@ function enemyTurn() {
         showNotification(`${currentCombatEnemy.name} concentra energia! Defenda-se no próximo turno!`);
         playSfx('magic');
         updateCombatUI();
-        setCombatButtonsState(true);
+        startPlayerTurn();
         return;
     }
     if (aiAction === 'defend') {
@@ -517,7 +641,7 @@ function enemyTurn() {
         showNotification(`${currentCombatEnemy.name} assume postura defensiva!`);
         playSfx('menu');
         updateCombatUI();
-        setCombatButtonsState(true);
+        startPlayerTurn();
         return;
     }
     currentCombatEnemy.defending = false;
@@ -537,13 +661,27 @@ function enemyTurn() {
     showFloatingNumber(playerCombatDisplay, damageDealt, 'damage');
     playSfx('hurt');
 
-    // Inimigo pode infligir status ao jogador (ex.: aranha envenena).
+    // Diabrete (Fase 11): rouba ouro ao acertar; acumulado em goldStolen e
+    // devolvido ao derrotá-lo (em endCombat). Se ele fugir/vencer, o ouro se perde.
+    if (currentCombatEnemy.stealsGold && player.gold > 0) {
+        const stolen = Math.min(currentCombatEnemy.stealsGold, player.gold);
+        player.gold -= stolen;
+        currentCombatEnemy.goldStolen = (currentCombatEnemy.goldStolen || 0) + stolen;
+        setTimeout(() => showNotification(`${currentCombatEnemy.name} rouba ${stolen} de ouro!`), 400);
+    }
+
+    // Inimigo pode infligir status ao jogador (ex.: aranha envenena, elemental congela).
     if (player.hp > 0 && currentCombatEnemy.inflicts && player.combatStatuses) {
         const inf = currentCombatEnemy.inflicts;
-        const alreadyPoisoned = player.combatStatuses.some(s => s.type === inf.type);
-        if (!alreadyPoisoned && Math.random() < (inf.chance || 1)) {
+        const alreadyHasIt = player.combatStatuses.some(s => s.type === inf.type);
+        if (!alreadyHasIt && Math.random() < (inf.chance || 1)) {
             player.combatStatuses.push({ type: inf.type, turns: inf.turns, damage: inf.damage });
-            setTimeout(() => showNotification("Você foi envenenado! A cura remove o veneno."), 600);
+            const inflictMsgs = {
+                poison: "Você foi envenenado! A cura remove o veneno.",
+                freeze: "Você foi congelado! Perderá o próximo turno.",
+                burn: "Você está em chamas! Vai queimar por alguns turnos."
+            };
+            setTimeout(() => showNotification(inflictMsgs[inf.type] || "Você sofre um efeito!"), 600);
         }
     }
 
@@ -553,6 +691,6 @@ function enemyTurn() {
         setTimeout(() => endCombat(false), 1000);
     } else {
         updateCombatUI();
-        setCombatButtonsState(true);
+        startPlayerTurn();
     }
 }

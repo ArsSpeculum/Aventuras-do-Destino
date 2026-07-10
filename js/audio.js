@@ -19,7 +19,10 @@ const musicTracks = {
     cave:    { notes: [196, 233, 261, 233, 196, 174, 196, 147], type: 'sine',     interval: 560, gain: 0.08 },
     ruins:   { notes: [220, 261, 311, 261, 220, 207, 220, 261], type: 'triangle', interval: 460, gain: 0.06 },
     swamp:   { notes: [174, 196, 233, 196, 174, 155, 174, 131], type: 'sine',     interval: 620, gain: 0.08 },
-    crypt:   { notes: [165, 174, 208, 174, 165, 139, 165, 131], type: 'triangle', interval: 540, gain: 0.07 }
+    crypt:   { notes: [165, 174, 208, 174, 165, 139, 165, 131], type: 'triangle', interval: 540, gain: 0.07 },
+    peaks:   { notes: [523, 587, 659, 587, 523, 494, 440, 494], type: 'sine',     interval: 500, gain: 0.06 }, // agudo e esparso: vento gelado
+    fortress:{ notes: [110, 131, 110, 147, 165, 147, 110, 98],  type: 'sawtooth', interval: 340, gain: 0.06 }, // grave e insistente: forja e brasa
+    citadel: { notes: [147, 156, 175, 156, 147, 131, 117, 131], type: 'triangle', interval: 640, gain: 0.07 } // lento e suspenso: o crepúsculo que não acaba
 };
 function currentMusicTrack() {
     const m = (typeof player !== 'undefined' && player && player.currentMap) ? player.currentMap : 'default';

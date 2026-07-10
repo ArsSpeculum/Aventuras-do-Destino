@@ -10,6 +10,13 @@ introStartBtn.addEventListener('click', () => {
     // Dica inicial para novos jogadores descobrirem a barra de ícones do HUD.
     setTimeout(() => showNotification("Dica: clique nos ícones do topo ou use I / C / Q / ESC", 4500), 900);
 });
+// Fecha a cena de fim do Ato 1 e devolve o controle ao jogador.
+actContinueBtn.addEventListener('click', () => {
+    actOverlay.style.display = 'none';
+    currentState = GameState.ROAMING;
+    showNotification('O portal desperto brilha no fundo da sala do Golem!', 4500);
+    autoSave();
+});
 loadGameBtn.addEventListener('click', () => {
     const savedData = localStorage.getItem('adventuresOfDestinySave');
     if (savedData) {

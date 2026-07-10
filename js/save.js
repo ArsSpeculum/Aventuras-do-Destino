@@ -4,8 +4,8 @@ const SAVE_VERSION = 2;
 function createNewPlayer() {
     return {
         x: TILE_SIZE * 2, y: TILE_SIZE * 2, size: TILE_SIZE,
-        hp: 100, baseMaxHp: 100, mp: 50, maxMp: 50, baseDamage: 5, baseDefense: 0, level: 1, xp: 0,
-        xpToNextLevel: 50, gold: 20, isDefending: false, magicPower: 0,
+        hp: 100, baseMaxHp: 100, mp: 30, maxMp: 30, baseDamage: 5, baseDefense: 0, level: 1, xp: 0,
+        xpToNextLevel: 50, gold: 20, isDefending: false, magicPower: 0, deaths: 0,
         inventory: ['small_potion', 'wooden_sword'],
         spells: ['fireball', 'heal'],
         skillChoices: {},

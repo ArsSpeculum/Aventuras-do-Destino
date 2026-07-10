@@ -10,7 +10,7 @@ function isWalkable(x, y, mover) {
     if (mapY < 0 || mapY >= layout.length || mapX < 0 || mapX >= layout[0].length) return false;
     const tile = layout[mapY][mapX];
     if (mover && mover.flies) return true;
-    if (tile === 'G' || tile === 'F' || tile === 'c' || tile === 'k') return true;
+    if (tile === 'G' || tile === 'F' || tile === 'c' || tile === 'k' || tile === 's' || tile === 'o' || tile === 't' || tile === 'm') return true;
     if (tile === 'W' && mover && mover.amphibious) return true;
     return false;
 }
@@ -33,12 +33,21 @@ function typeWriter(text) {
     }, 40);
 }
 
+// O jogador "tem" um item se ele está no inventário ou equipado em qualquer slot.
+function playerHasItem(key) {
+    if (player.inventory && player.inventory.includes(key)) return true;
+    return Object.values(player.equipment || {}).includes(key);
+}
+
 function updateForestDialogue(npc) {
     const q = player.quests || {};
     const golemDone = q.defeatGolem === 'done';
     const ruinsDone = q.clearRuins === 'done';
     const lines = [];
-    if (golemDone && ruinsDone) {
+    if (playerHasItem('crystal_sword')) {
+        lines.push("A Espada de Cristal... então as lendas eram verdadeiras!");
+        lines.push("Sinto um frio estranho vindo da Caverna. Dizem que a espada desperta portais antigos... Cuidado nas alturas, herói.");
+    } else if (golemDone && ruinsDone) {
         lines.push("Você é uma lenda, aventureiro!");
         lines.push("Só falta o maior desafio: a Espada de Cristal aguarda na Caverna de Cristal, além do templo.");
     } else {
@@ -52,33 +61,103 @@ function updateForestDialogue(npc) {
     npc.dialogueIndex = 0;
 }
 
-// Missão de buscar item: o Pedreiro pede Fragmentos de Pedra (drop dos golens).
-// Constrói a fala dinamicamente e faz a entrega quando o jogador tem o bastante.
-function updateMasonDialogue(npc) {
-    const SHARDS_NEEDED = 3;
+// Missão de buscar item (padrão genérico, data-driven via questData):
+// checa a quantidade no inventário, consome os itens e conclui via completeQuest,
+// que aplica a recompensa definida em questData[questKey].reward.
+// Retorna: 'done' (já entregue antes), 'delivered' (entrega agora) ou o nº que o jogador tem.
+function handleFetchQuest(questKey) {
+    const q = questData[questKey];
     player.quests = player.quests || {};
-    const have = player.inventory.filter(i => i === 'rock_shard').length;
-    const lines = [];
-
-    if (player.quests.bringShards === 'done') {
-        lines.push("Os fragmentos que trouxeste reforçaram nossas muralhas. O reino te deve uma, herói!");
-    } else if (have >= SHARDS_NEEDED) {
-        for (let n = 0; n < SHARDS_NEEDED; n++) {
-            const idx = player.inventory.indexOf('rock_shard');
+    if (player.quests[questKey] === 'done') return 'done';
+    const have = player.inventory.filter(i => i === q.item).length;
+    if (have >= q.amount) {
+        for (let n = 0; n < q.amount; n++) {
+            const idx = player.inventory.indexOf(q.item);
             if (idx > -1) player.inventory.splice(idx, 1);
         }
-        player.quests.bringShards = 'done';
-        player.gold += 150;
-        player.inventory.push('small_potion', 'mana_potion', 'mana_potion');
-        updateHUD();
+        completeQuest(questKey);
         playSfx('pickup');
+        return 'delivered';
+    }
+    if (player.quests[questKey] !== 'active') player.quests[questKey] = 'active';
+    return have;
+}
+
+// O Pedreiro pede 3 Fragmentos de Pedra (drop dos golens).
+function updateMasonDialogue(npc) {
+    const result = handleFetchQuest('bringShards');
+    const lines = [];
+    if (result === 'done') {
+        lines.push("Os fragmentos que trouxeste reforçaram nossas muralhas. O reino te deve uma, herói!");
+    } else if (result === 'delivered') {
         lines.push("Trouxeste os 3 Fragmentos de Pedra! Magnífico!");
         lines.push("Aceita esta recompensa: 150 de ouro e um bom suprimento de poções.");
     } else {
-        if (player.quests.bringShards !== 'active') player.quests.bringShards = 'active';
         lines.push("Sou o pedreiro da vila. Preciso de 3 Fragmentos de Pedra para reerguer nossas muralhas.");
         lines.push("Os golens de pedra os deixam cair ao serem derrotados — no templo a leste e nas Ruínas Antigas.");
-        lines.push(`Você tem ${have} de 3 fragmentos. Volte quando tiver os três!`);
+        lines.push(`Você tem ${result} de 3 fragmentos. Volte quando tiver os três!`);
+    }
+    npc.dialogue = lines;
+    npc.dialogueIndex = 0;
+}
+
+// O Eremita da Montanha: lore do Ato 2, dicas de fraqueza e a missão das Penas.
+function updateHermitDialogue(npc) {
+    const result = handleFetchQuest('bringFeathers');
+    const q = player.quests || {};
+    const lines = [];
+    if (result === 'delivered') {
+        lines.push("As três penas! Com elas costuro meu manto contra o inverno eterno.");
+        lines.push("Toma: 200 de ouro e este Talismã Gélido. Ele aguça a magia de quem suporta seu frio.");
+    } else if (result === 'done') {
+        lines.push("Meu manto está pronto, graças a ti. O vento já não morde tanto.");
+        if (q.clearPeaks === 'done') lines.push("Os Picos respiram em paz... mas sentes esse calor? A leste, um portal ardente pulsa entre o gelo. Lá dentro é uma fortaleza de fogo. Isto ainda não acabou.");
+        else lines.push("Ainda ouço uivos e gritos lá fora. Purifica estes picos, herói. E não te aproximes daquele portal quente a leste sem estar pronto.");
+    } else {
+        lines.push("Um vivo, aqui em cima? Então a Espada de Cristal escolheu bem.");
+        lines.push("Vivo nestes picos desde que o portal adormeceu. O gelo trouxe criaturas: lobos brancos, harpias e elementais nascidos do próprio frio.");
+        lines.push("Escuta bem: o fogo derrete lobos e elementais. Já as harpias, só um bom raio derruba do céu.");
+        lines.push("Cuidado com os elementais — o toque deles congela até a alma, e um corpo congelado não luta.");
+        lines.push(`E se me trouxeres 3 Penas de Harpia, te pago bem. Tens ${result} de 3.`);
+    }
+    npc.dialogue = lines;
+    npc.dialogueIndex = 0;
+}
+
+// O Ferreiro da Fortaleza: forja (loja avançada), lore do Ato 2 e a missão das Brasas.
+function updateSmithDialogue(npc) {
+    const result = handleFetchQuest('bringEmbers');
+    const q = player.quests || {};
+    const lines = [];
+    if (result === 'delivered') {
+        lines.push("Três Brasas Eternas! Com elas reacendo a forja rúnica que julgava perdida.");
+        lines.push("Toma: 300 de ouro e este Amuleto de Brasa. A chama nele aguça a magia de quem a domina.");
+    } else if (result === 'done') {
+        lines.push("A forja arde de novo graças às tuas brasas, herói.");
+        if (q.clearFortress === 'done') lines.push("Silenciaste o Senhor das Chamas... mas escuta: além daqui há uma cidadela onde o crepúsculo nunca acaba. O portal selado fica na parede sul, atrás do salão do Senhor — e só se abre para quem pacificou os Picos E esta Fortaleza. É lá que tudo termina.");
+        else lines.push("Cuidado com o Senhor das Chamas, lá no fundo. O fogo o alimenta — leva gelo, ou o Terremoto, contra ele.");
+    } else {
+        lines.push("Um forasteiro de carne e osso, na minha fortaleza de fogo? Curioso.");
+        lines.push("Fui ferreiro de reis antes que as chamas tomassem tudo. Ainda forjo, e ainda vendo — dá uma olhada nas minhas mercadorias.");
+        lines.push("Aqui o fogo não fere quem o domina: as salamandras e o Senhor das Chamas RESISTEM ao fogo. Contra eles, gelo, raio ou o bom e velho Terremoto.");
+        lines.push("Cuidado com os diabretes: eles roubam teu ouro e fogem rindo — mas devolvem tudo se caírem.");
+        lines.push(`Se me trouxeres 3 Brasas Eternas (as salamandras as guardam), forjo-te algo especial. Tens ${result} de 3.`);
+    }
+    npc.dialogue = lines;
+    npc.dialogueIndex = 0;
+}
+
+// A Guardiã do Crepúsculo: última voz amiga antes do trono — lore e dicas do chefe final.
+function updateWardenDialogue(npc) {
+    const q = player.quests || {};
+    const lines = [];
+    if (q.clearCitadel === 'done') {
+        lines.push("O crepúsculo se desfez... A aurora voltou ao reino, e eu posso enfim descansar. Obrigada, herói.");
+    } else {
+        lines.push("Então alguém atravessou o fogo e o gelo... Eu guardava esta cidadela quando ainda havia dia.");
+        lines.push("O Rei do Crepúsculo drena a luz do reino deste trono, no fundo do labirinto. As sombras que ele criou temem o FOGO; os cavaleiros, o RAIO; os magos do vazio, o GELO.");
+        lines.push("E escuta bem: quando o Rei cair, NÃO baixes a guarda. O que o move não morre com o corpo — e a segunda forma teme o fogo, não o raio.");
+        lines.push("Se ele invocar lacaios, derruba-os depressa. Ou varre tudo com uma magia que nada resiste.");
     }
     npc.dialogue = lines;
     npc.dialogueIndex = 0;
@@ -88,6 +167,9 @@ function updateMasonDialogue(npc) {
 function prepareNpcDialogue(npc) {
     if (npc.role === 'sage') updateForestDialogue(npc);
     else if (npc.role === 'mason') updateMasonDialogue(npc);
+    else if (npc.role === 'hermit') updateHermitDialogue(npc);
+    else if (npc.role === 'smith') updateSmithDialogue(npc);
+    else if (npc.role === 'warden') updateWardenDialogue(npc);
 }
 
 function handleDialogue() {
@@ -105,8 +187,15 @@ function handleDialogue() {
         npc.dialogueIndex++;
     } else {
         dialogueBox.style.display = 'none';
-        currentState = GameState.ROAMING;
         npc.dialogueIndex = 0;
+        // NPC que também é lojista (ex.: Ferreiro): ao fim da fala, abre a loja.
+        if (npc.opensShop) {
+            currentState = GameState.SHOP;
+            shopScreen.style.display = 'flex';
+            renderShop();
+        } else {
+            currentState = GameState.ROAMING;
+        }
     }
 }
 
@@ -159,19 +248,35 @@ function handleInput() {
             for(const tilePos of adjacentTiles) {
                 if (tilePos.y >= 0 && tilePos.y < mapData.layout.length && tilePos.x >= 0 && tilePos.x < mapData.layout[0].length) {
                     const tileChar = mapData.layout[tilePos.y][tilePos.x];
-                    if (tileChar === 'P' || tileChar === 'E') {
-                        const exit = (mapData.exits || {})[tileChar];
-                        if (exit) {
-                            player.currentMap = exit.map;
-                            player.x = TILE_SIZE * exit.x;
-                            player.y = TILE_SIZE * exit.y;
-                            player.visitedMaps = player.visitedMaps || [];
-                            if (!player.visitedMaps.includes(exit.map)) player.visitedMaps.push(exit.map);
-                            updateRegionMusic();
-                            if (exit.notify) showNotification(exit.notify);
-                            autoSave();
+                    // Qualquer char registrado em exits é um portal (P, E, Q...).
+                    const exit = (mapData.exits || {})[tileChar];
+                    if (exit) {
+                        // Portal trancado: exige um item no inventário ou equipado.
+                        if (exit.requires && !playerHasItem(exit.requires)) {
+                            showNotification(exit.requireMsg || 'O portal está adormecido...', 3500);
                             return;
                         }
+                        // Portal selado por missões (Fase 12): só abre com todas concluídas.
+                        if (exit.requiresQuests && !exit.requiresQuests.every(k => player.quests && player.quests[k] === 'done')) {
+                            showNotification(exit.requireMsg || 'O portal está selado...', 3500);
+                            return;
+                        }
+                        player.currentMap = exit.map;
+                        player.x = TILE_SIZE * exit.x;
+                        player.y = TILE_SIZE * exit.y;
+                        player.visitedMaps = player.visitedMaps || [];
+                        if (!player.visitedMaps.includes(exit.map)) player.visitedMaps.push(exit.map);
+                        // Missão ativada ao entrar pela primeira vez (ex.: clearPeaks).
+                        player.quests = player.quests || {};
+                        if (exit.activateQuest && player.quests[exit.activateQuest] !== 'done') {
+                            player.quests[exit.activateQuest] = 'active';
+                        }
+                        // Conquista de chegada data-driven (campo `achievement` no exit).
+                        if (exit.achievement) unlockAchievement(exit.achievement);
+                        updateRegionMusic();
+                        if (exit.notify) showNotification(exit.notify);
+                        autoSave();
+                        return;
                     }
                 }
             }
