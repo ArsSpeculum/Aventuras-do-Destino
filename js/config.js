@@ -14,6 +14,8 @@ let currentCombatEnemy = {};
 let chasingEnemy = null;
 let activeNpc = null;
 let currentDifficulty = 'easy';
+// Protagonista escolhido na tela de título (Fase 16): 'hero' | 'heroine'. Vale só p/ Novo Jogo.
+let selectedHero = 'hero';
 // Mini-mapa: desativado por padrão (cobria área de jogo importante); toggle no menu de Pausa.
 let minimapEnabled = false;
 let selectedItem = null;

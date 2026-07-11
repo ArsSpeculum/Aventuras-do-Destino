@@ -150,7 +150,7 @@ function checkLevelUp() {
         playSfx('levelup');
 
         // Aprende novas magias ao atingir certos níveis (progressão).
-        const learned = spellUnlocks[player.level];
+        const learned = spellUnlockTable()[player.level];
         if (learned && spells[learned] && !player.spells.includes(learned)) {
             player.spells.push(learned);
             setTimeout(() => showNotification(`Nova magia aprendida: ${spells[learned].name}!`), 1200);
@@ -166,9 +166,34 @@ function checkLevelUp() {
     }
 }
 
+// Textos sensíveis a gênero (Fase 15): escolhe a forma conforme o protagonista.
+// player.heroId: 'hero' (Herói) | 'heroine' (Aventureira, Fase 16). Saves antigos caem em 'hero'.
+function heroWord(masc, fem) {
+    return (typeof player !== 'undefined' && player && player.heroId === 'heroine') ? fem : masc;
+}
+// Nome exibido no painel de combate (a identidade-base da Aventureira é a Amazona).
+function heroName() { return heroWord('Herói', 'Amazona'); }
+
 // Classe do herói: definida pela escolha do nível 3 (null antes disso).
 function playerClass() {
     return (player.skillChoices && player.skillChoices[3]) || null;
+}
+
+// Tabela de unlocks de magia do protagonista atual (Fase 16): o herói tem uma só;
+// a Aventureira usa a da classe escolhida no nv3 (antes disso, a linha 'heroine').
+function spellUnlockTable() {
+    if (player.heroId !== 'heroine') return spellUnlocks.hero;
+    return spellUnlocks[playerClass()] || spellUnlocks.heroine;
+}
+
+// Opções da escolha de habilidade: o nível 3 despacha por protagonista (byHero);
+// 5/7/9 pela classe (byClass). Sem classe ainda (fluxo fora de ordem), cai no nv3.
+function skillOptionsFor(level) {
+    const c = skillChoices[level];
+    if (c.byHero) return c.byHero[player.heroId === 'heroine' ? 'heroine' : 'hero'];
+    const cls = playerClass();
+    if (c.byClass) return cls ? c.byClass[cls] : skillOptionsFor(3);
+    return c.options;
 }
 
 // Aplica o aprimoramento escolhido (permanente) e registra a escolha.
@@ -183,6 +208,13 @@ function applySkillChoice(level, opt) {
     if (fx.magic) player.magicPower = (player.magicPower || 0) + fx.magic;
     if (fx.mp) { player.maxMp += fx.mp; player.mp = player.maxMp; }
     player.skillChoices[level] = opt.branch;
+    // Unlocks retroativos: se a classe foi escolhida "atrasada" (level up múltiplo numa
+    // única luta), aprende agora as magias de níveis já alcançados da árvore da classe.
+    const table = spellUnlockTable();
+    for (let lv = 2; lv <= player.level; lv++) {
+        const s = table[lv];
+        if (s && spells[s] && !player.spells.includes(s)) player.spells.push(s);
+    }
     updateHUD();
 }
 
@@ -204,7 +236,7 @@ function showSkillChoice(level, sessionId) {
     const cls = playerClass();
     // Sem classe ainda (só possível em fluxo fora de ordem): decide a classe agora.
     const applyLevel = (choice.byClass && !cls) ? 3 : level;
-    const opts = choice.options || (cls ? choice.byClass[cls] : skillChoices[3].options);
+    const opts = skillOptionsFor(level);
     skillChoiceTitle.textContent = '🌟 ' + (choice.byClass && !cls ? skillChoices[3].title : choice.title);
     skillChoiceOptions.innerHTML = '';
     opts.forEach(opt => {

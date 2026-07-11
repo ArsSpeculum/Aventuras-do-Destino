@@ -20,9 +20,15 @@ const assets = {
     temple_floor: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%23616161" d="M0 0h16v16H0z"/><path fill="%239e9e9e" d="M1 1h6v6H1zm8 0h6v6H9zm-8 8h6v6H1zm8 0h6v6H9z"/><path fill="%23bdbdbd" d="M1 1h6v1H1zm8 0h6v1H9zm-8 8h6v1H1zm8 0h6v1H9z"/></svg>`,
     temple_wall: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%23373737" d="M0 0h16v16H0z"/><path fill="%23616161" d="M1 1h6v3H1zm8 0h6v3H9zM5 5h6v3H5zM0 5h3v3H0zm13 0h3v3h-3zM1 9h6v3H1zm8 0h6v3H9zM5 13h6v2H5zM0 13h3v2H0zm13 0h3v2h-3z"/><path fill="%23757575" d="M1 1h6v1H1zm8 0h6v1H9zM1 9h6v1H1zm8 0h6v1H9z"/></svg>`,
     portal: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%23212121" d="M0 0h16v16H0z"/><path fill="%23673ab7" d="M5 2h6v12H5z"/><path fill="%239575cd" d="M6 3h4v10H6z"/><path fill="%23d1c4e9" d="M7 5h2v6H7z"/><path fill="%23fff" d="M7 4h1v1H7zm2 8h1v1h-1z"/></svg>`,
+    // Fase 16: sprite-base da Aventureira (cabelo ruivo, bandana, túnica verde-mar).
+    // O torso ocupa as MESMAS linhas do herói (y7–10) para os overlays de armadura/arma servirem.
+    player_f: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%236d2c1b" d="M5 1h6v2H5z"/><path fill="%23a3492f" d="M5 1h3v1H5z"/><path fill="%236d2c1b" d="M4 2h1v5H4zm7 0h1v5h-1z"/><path fill="%23c62828" d="M5 3h6v1H5z"/><path fill="%23ffcc80" d="M5 4h6v3H5z"/><path fill="%23000000" d="M6 5h1v1H6zm3 0h1v1H9z"/><path fill="%23e0a96d" d="M5 6h6v1H5z"/><path fill="%2300695c" d="M4 7h8v4H4z"/><path fill="%2326a69a" d="M5 7h6v3H5z"/><path fill="%23ffcc80" d="M4 8h1v2H4zm7 0h1v2h-1z"/><path fill="%235d4037" d="M4 10h8v1H4z"/><path fill="%23004d40" d="M4 11h8v1H4z"/><path fill="%23ffcc80" d="M5 12h2v1H5zm4 0h2v1H9z"/><path fill="%23263238" d="M5 13h2v1H5zm4 0h2v1H9z"/></svg>`,
     // Chapelaria de classe (camada sobre o herói, escolhida no nível 3)
     head_warrior: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%23c62828" d="M7 0h2v1H7z"/><path fill="%2390a4ae" d="M5 1h6v1H5zM4 2h8v2H4z"/><path fill="%23cfd8dc" d="M5 2h2v1H5z"/><path fill="%2378909c" d="M4 4h1v2H4zm7 0h1v2h-1z"/></svg>`,
     head_mage: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%235e35b1" d="M7 0h2v1H7zM6 1h4v1H6z"/><path fill="%23673ab7" d="M5 2h6v1H5z"/><path fill="%23ffca28" d="M7 2h1v1H7z"/><path fill="%234527a0" d="M3 3h10v1H3z"/></svg>`,
+    // Fase 16: chapelaria da Aventureira — capuz de caçadora (com pena) e chapéu de bruxa.
+    head_hunter: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%23ef6c00" d="M11 0h1v2h-1z"/><path fill="%232e7d32" d="M5 1h6v1H5zM4 2h8v2H4z"/><path fill="%2343a047" d="M5 2h2v1H5z"/><path fill="%231b5e20" d="M4 4h1v2H4zm7 0h1v2h-1z"/></svg>`,
+    head_witch: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%234a148c" d="M8 0h1v1H8zM7 1h3v1H7z"/><path fill="%236a1b9a" d="M5 2h6v1H5z"/><path fill="%23ff8f00" d="M6 2h1v1H6z"/><path fill="%2338006b" d="M2 3h12v1H2z"/></svg>`,
     tree: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%2343a047" d="M0 0h16v16H0z"/><path fill="%231b5e20" d="M4 1h8v2H4zM2 3h12v5H2zM3 8h10v2H3z"/><path fill="%232e7d32" d="M5 2h4v2H5zM3 4h6v3H3z"/><path fill="%2366bb6a" d="M5 3h2v1H5zm5 2h2v1h-2z"/><path fill="%235d4037" d="M7 10h2v4H7z"/><path fill="%233e2723" d="M7 13h2v1H7z"/></svg>`,
     mud: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%234e463b" d="M0 0h16v16H0z"/><path fill="%23413a30" d="M2 3h3v2H2zm9 7h3v2h-3zM6 11h3v2H6zm6-9h2v2h-2z"/><path fill="%23675c4b" d="M5 6h2v1H5zm8 4h2v1h-2zM2 12h2v1H2z"/><path fill="%23556b2f" d="M10 5h2v1h-2zM3 9h2v1H3z"/></svg>`,
     crystal_floor: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="%234dd0e1" d="M0 0h16v16H0z"/><path fill="%2380deea" d="M0 0h8v8H0zm8 8h8v8H8z"/><path fill="%23b2ebf2" d="M2 2h3v3H2zm9 9h3v3h-3z"/><path fill="%23e0f7fa" d="M2 2h1v1H2zm9 9h1v1h-1z"/></svg>`,
@@ -135,15 +141,35 @@ const spells = {
     'quake': { name: "Terremoto", cost: 20, damage: 45, type: 'damage' },
     // Magia suprema (nível 8, Fase 12): sem elemento — dano bruto máximo, confiável
     // contra qualquer fraqueza/resistência (incl. as duas fases do chefe final).
-    'starfall': { name: "Chuva de Estrelas", cost: 35, damage: 70, type: 'damage' }
+    'starfall': { name: "Chuva de Estrelas", cost: 35, damage: 70, type: 'damage' },
+
+    // --- Fase 16: árvores da Aventureira ---
+    // Amazona (base): golpe de fogo que também IMBUI a arma (mecânica nova: os próximos
+    // 3 ataques físicos ganham o elemento) — garante acesso a fogo nas duas árvores dela.
+    'flameblade': { name: "Espada Flamejante", cost: 10, damage: 22, type: 'damage', element: 'fire', imbue: { element: 'fire', hits: 3 } },
+    'herbs': { name: "Ervas Medicinais", cost: 8, heal: 40, type: 'heal' },
+    // Buff da Caçadora (escolha do nv3) — contraparte do Fortalecer do Guerreiro.
+    'instinct': { name: "Instinto Selvagem", cost: 12, type: 'buff', buff: { type: 'attack', amount: 8, turns: 3 } },
+    // nv2 (pré-classe, comum às duas árvores): gelo, como o herói aprende no nv2.
+    'moonarc': { name: "Arco Lunar", cost: 12, damage: 28, type: 'damage', element: 'ice' },
+    // Caçadora: fogo no nv4, roubo de vida no nv6 (lifesteal, mecânica nova), chuva sem elemento no nv8.
+    'firearrow': { name: "Flecha Flamejante", cost: 14, damage: 30, type: 'damage', element: 'fire', status: { type: 'burn', turns: 2, damage: 6 } },
+    'predator': { name: "Instinto Predador", cost: 20, damage: 40, type: 'damage', lifesteal: 0.5 },
+    'arrowstorm': { name: "Chuva de Flechas", cost: 35, damage: 70, type: 'damage' },
+    // Bruxa: maldição que enfraquece (debuff, mecânica nova) no nv4, raio no nv6, tempestade sem elemento no nv8.
+    'hex': { name: "Maldição", cost: 14, damage: 24, type: 'damage', debuff: { amount: 8, turns: 3 } },
+    'moonstorm': { name: "Tempestade Lunar", cost: 20, damage: 40, type: 'damage', element: 'lightning', status: { type: 'stun', turns: 1, chance: 0.25 } },
+    'astralstorm': { name: "Tempestade Astral", cost: 35, damage: 70, type: 'damage' }
 };
 
-// Magias aprendidas automaticamente ao atingir cada nível (progressão).
+// Magias aprendidas automaticamente ao atingir cada nível (Fase 16: por protagonista).
+// A Aventureira usa a linha da própria classe; antes da escolha do nv3, a linha
+// 'heroine' cobre o nv2 (igual nas duas árvores). spellUnlockTable() (player.js) resolve.
 const spellUnlocks = {
-    2: 'ice',
-    4: 'bolt',
-    6: 'quake',
-    8: 'starfall'
+    hero:    { 2: 'ice', 4: 'bolt', 6: 'quake', 8: 'starfall' },
+    heroine: { 2: 'moonarc' },
+    hunter:  { 2: 'moonarc', 4: 'firearrow', 6: 'predator', 8: 'arrowstorm' },
+    witch:   { 2: 'moonarc', 4: 'hex', 6: 'moonstorm', 8: 'astralstorm' }
 };
 
 // Árvore de habilidades: ao atingir esses níveis, o jogador escolhe um ramo.
@@ -151,10 +177,16 @@ const skillChoices = {
     // Nível 3: escolha de CLASSE — muda o visual do herói (elmo/chapéu, camada head_*).
     // Níveis 5/7/9: escolha de SUBCLASSE — as opções dependem da classe (byClass).
     // Efeitos são dados: atk/def/hp/magic/mp/spell, aplicados por applySkillChoice.
-    3: { title: "Caminho do Herói — Nível 3", options: [
-        { branch: 'warrior', name: "Guerreiro", desc: "Veste o elmo de aço. Aprende Fortalecer (buff de ataque) e Ataque base +2.", effects: { spell: 'empower', atk: 2 } },
-        { branch: 'mage', name: "Mago", desc: "Veste o chapéu de mago. Poder mágico +6 e MP máximo +15.", effects: { magic: 6, mp: 15 } }
-    ]},
+    3: { title: "Caminho do Destino — Nível 3", byHero: {
+        hero: [
+            { branch: 'warrior', name: "Guerreiro", desc: "Veste o elmo de aço. Aprende Fortalecer (buff de ataque) e Ataque base +2.", effects: { spell: 'empower', atk: 2 } },
+            { branch: 'mage', name: "Mago", desc: "Veste o chapéu de mago. Poder mágico +6 e MP máximo +15.", effects: { magic: 6, mp: 15 } }
+        ],
+        heroine: [
+            { branch: 'hunter', name: "Caçadora", desc: "Veste o capuz da mata. Aprende Instinto Selvagem (buff de ataque) e Ataque base +2.", effects: { spell: 'instinct', atk: 2 } },
+            { branch: 'witch', name: "Bruxa", desc: "Veste o chapéu de bruxa. Poder mágico +6 e MP máximo +15.", effects: { magic: 6, mp: 15 } }
+        ]
+    }},
     5: { title: "Especialização — Nível 5", byClass: {
         warrior: [
             { branch: 'berserker', name: "Berserker", desc: "Fúria bruta: Ataque base +5 e HP máximo +10.", effects: { atk: 5, hp: 10 } },
@@ -163,6 +195,14 @@ const skillChoices = {
         mage: [
             { branch: 'elementalist', name: "Elementalista", desc: "Domínio dos elementos: Poder mágico +9.", effects: { magic: 9 } },
             { branch: 'arcanist', name: "Arcano", desc: "Reservas profundas: MP máximo +30 e poder mágico +4.", effects: { magic: 4, mp: 30 } }
+        ],
+        hunter: [
+            { branch: 'falconer', name: "Falcoeira", desc: "Olho de falcão: Ataque base +5 e HP máximo +10.", effects: { atk: 5, hp: 10 } },
+            { branch: 'sentinel', name: "Sentinela", desc: "Guarda da mata: Defesa base +4 e HP máximo +25.", effects: { def: 4, hp: 25 } }
+        ],
+        witch: [
+            { branch: 'sorceress', name: "Feiticeira", desc: "Chama interior: Poder mágico +9.", effects: { magic: 9 } },
+            { branch: 'enchantress', name: "Encantadora", desc: "Teias de mana: MP máximo +30 e poder mágico +4.", effects: { magic: 4, mp: 30 } }
         ]
     }},
     7: { title: "Especialização — Nível 7", byClass: {
@@ -173,6 +213,14 @@ const skillChoices = {
         mage: [
             { branch: 'elementalist', name: "Elementalista", desc: "Tempestade interior: Poder mágico +11.", effects: { magic: 11 } },
             { branch: 'arcanist', name: "Arcano", desc: "Poço de mana: MP máximo +25 e poder mágico +6.", effects: { magic: 6, mp: 25 } }
+        ],
+        hunter: [
+            { branch: 'falconer', name: "Falcoeira", desc: "Tiro certeiro: Ataque base +6.", effects: { atk: 6 } },
+            { branch: 'sentinel', name: "Sentinela", desc: "Vigília constante: Defesa base +4 e HP máximo +15.", effects: { def: 4, hp: 15 } }
+        ],
+        witch: [
+            { branch: 'sorceress', name: "Feiticeira", desc: "Fogo-fátuo: Poder mágico +11.", effects: { magic: 11 } },
+            { branch: 'enchantress', name: "Encantadora", desc: "Poço encantado: MP máximo +25 e poder mágico +6.", effects: { magic: 6, mp: 25 } }
         ]
     }},
     9: { title: "Especialização — Nível 9", byClass: {
@@ -183,6 +231,14 @@ const skillChoices = {
         mage: [
             { branch: 'elementalist', name: "Elementalista", desc: "Arquimago dos elementos: Poder mágico +13.", effects: { magic: 13 } },
             { branch: 'arcanist', name: "Arcano", desc: "Oceano arcano: MP máximo +35 e poder mágico +7.", effects: { magic: 7, mp: 35 } }
+        ],
+        hunter: [
+            { branch: 'falconer', name: "Falcoeira", desc: "Predadora suprema: Ataque base +7 e HP máximo +15.", effects: { atk: 7, hp: 15 } },
+            { branch: 'sentinel', name: "Sentinela", desc: "Muralha da mata: Defesa base +5 e HP máximo +30.", effects: { def: 5, hp: 30 } }
+        ],
+        witch: [
+            { branch: 'sorceress', name: "Feiticeira", desc: "Grande Bruxa dos elementos: Poder mágico +13.", effects: { magic: 13 } },
+            { branch: 'enchantress', name: "Encantadora", desc: "Oceano de encantos: MP máximo +35 e poder mágico +7.", effects: { magic: 7, mp: 35 } }
         ]
     }}
 };
@@ -239,8 +295,8 @@ const questData = {
 // Conquistas: desbloqueadas por marcos do jogo, listadas no Diário (Q).
 const achievementsData = {
     firstBlood: { name: "Primeiro Sangue", desc: "Vença seu primeiro combate." },
-    level5: { name: "Veterano", desc: "Alcance o nível 5." },
-    explorer: { name: "Explorador", desc: "Visite todas as nove regiões." },
+    level5: { name: "Velha Guarda", desc: "Alcance o nível 5." },
+    explorer: { name: "Botas de Sete Léguas", desc: "Visite todas as nove regiões." },
     allSide: { name: "Faz-tudo", desc: "Conclua todas as missões secundárias." },
     rich: { name: "Pequeno Tesouro", desc: "Acumule 1000 de ouro." },
     crystalSword: { name: "Lenda do Reino", desc: "Recupere a Espada de Cristal." },
@@ -249,7 +305,7 @@ const achievementsData = {
     // --- Fase 12 ---
     citadel: { name: "Crepúsculo Eterno", desc: "Adentre a Cidadela do Crepúsculo, onde o dia nunca nasce." },
     dawn: { name: "Aurora", desc: "Derrote o Rei do Crepúsculo e devolva o amanhecer ao reino." },
-    flawless: { name: "Invicto", desc: "Complete a jornada sem jamais ser derrotado." },
+    flawless: { name: "Invencível", desc: "Complete a jornada sem jamais cair em batalha." },
     completionist: { name: "Cem por Cento", desc: "Vença o chefe final com todas as missões secundárias concluídas e as nove regiões visitadas." }
 };
 
@@ -467,7 +523,7 @@ const gameMaps = {
             'AAAAAAAAAAAAAAAAAAAAAAAAA'
         ],
         npcs: [
-            { x: TILE_SIZE * 10, y: TILE_SIZE * 5, type: 'npc', role: 'sage', dialogue: ["Olá, aventureiro!", "Um golem de pedra guarda o antigo templo a leste, pelo portal roxo.", "Dica: cada inimigo teme um elemento. O golem de pedra detesta o gelo.", "Há também Ruínas Antigas no canto NOROESTE, bem ao lado de onde você acordou — outro portal roxo. Guardam um tesouro, mas golens vigiam.", "Derrote o golem do templo e serás recompensado com ouro e uma boa lâmina!"], dialogueIndex: 0 },
+            { x: TILE_SIZE * 10, y: TILE_SIZE * 5, type: 'npc', role: 'sage', dialogue: ["Olá, viajante!", "Um golem de pedra guarda o antigo templo a leste, pelo portal roxo.", "Dica: cada inimigo teme um elemento. O golem de pedra detesta o gelo.", "Há também Ruínas Antigas no canto NOROESTE, bem ao lado de onde você acordou — outro portal roxo. Guardam um tesouro, mas golens vigiam.", "Derrote o golem do templo e haverá recompensa: ouro e uma boa lâmina!"], dialogueIndex: 0 },
             { x: TILE_SIZE * 18, y: TILE_SIZE * 4, type: 'mason', role: 'mason', dialogue: [], dialogueIndex: 0 }
         ],
         enemies: [
@@ -506,7 +562,7 @@ const gameMaps = {
             'XXXXXXXXXXXXXXXXXXXXXXXXX'
         ],
         npcs: [
-            { x: TILE_SIZE * 20, y: TILE_SIZE * 1, type: 'vendor', role: 'vendor', dialogue: ["Precisa de algo, aventureiro?"], dialogueIndex: 0 }
+            { x: TILE_SIZE * 20, y: TILE_SIZE * 1, type: 'vendor', role: 'vendor', dialogue: ["Precisa de algo, viajante?"], dialogueIndex: 0 }
         ],
         enemies: [
             { id: 'golem1', x: TILE_SIZE * 16, y: TILE_SIZE * 10, type: 'golem', isAlive: true }
@@ -658,7 +714,7 @@ const gameMaps = {
             'KKKKKKKKKKKKKKKKKKKKKKKKK'
         ],
         npcs: [
-            { x: TILE_SIZE * 12, y: TILE_SIZE * 14, type: 'ghost', role: 'ghost', dialogue: ["Outro vivo nestas profundezas...", "Os Esqueletos Guardiões aqui temem o fogo — uma Bola de Fogo os reduz a cinzas.", "Liberte estas almas e a cripta enfim descansará."], dialogueIndex: 0 }
+            { x: TILE_SIZE * 12, y: TILE_SIZE * 14, type: 'ghost', role: 'ghost', dialogue: ["Uma alma viva, nestas profundezas...", "Os Esqueletos Guardiões aqui temem o fogo — uma Bola de Fogo os reduz a cinzas.", "Liberte estas almas e a cripta enfim descansará."], dialogueIndex: 0 }
         ],
         enemies: [
             { id: 'crypt_skel1', x: TILE_SIZE * 12, y: TILE_SIZE * 8, type: 'skeleton', isAlive: true },

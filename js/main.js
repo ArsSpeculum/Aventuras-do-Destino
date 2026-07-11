@@ -47,6 +47,15 @@ difficultyBtn.addEventListener('click', () => {
     updateDifficultyLabel();
 });
 
+// Seletor de personagem (Fase 16): cicla Herói ↔ Aventureira; aplicado ao iniciar Novo Jogo.
+function updateHeroLabel() {
+    if (heroBtn) heroBtn.textContent = 'Personagem: ' + (selectedHero === 'heroine' ? 'Aventureira' : 'Herói');
+}
+heroBtn.addEventListener('click', () => {
+    selectedHero = selectedHero === 'hero' ? 'heroine' : 'hero';
+    updateHeroLabel();
+});
+
 // Tela de controles
 helpBtn.addEventListener('click', () => {
     helpOverlay.style.display = 'flex';
@@ -181,12 +190,13 @@ fitGameToWindow();
 preloadAssets().then(() => {
     loadingText.textContent = "Pronto para jogar!";
     updateDifficultyLabel();
+    updateHeroLabel();
     updateMinimapToggleLabel();
     newGameBtn.disabled = false;
     if (localStorage.getItem('adventuresOfDestinySave')) {
         loadGameBtn.disabled = false;
     }
 }).catch(err => {
-    loadingText.textContent = "Erro ao carregar assets. Verifique a consola.";
+    loadingText.textContent = "Erro ao carregar assets. Verifique o console.";
     console.error("Falha crítica ao carregar assets:", err);
 });

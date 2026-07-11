@@ -46,12 +46,12 @@ function updateForestDialogue(npc) {
     const lines = [];
     if (playerHasItem('crystal_sword')) {
         lines.push("A Espada de Cristal... então as lendas eram verdadeiras!");
-        lines.push("Sinto um frio estranho vindo da Caverna. Dizem que a espada desperta portais antigos... Cuidado nas alturas, herói.");
+        lines.push(`Sinto um frio estranho vindo da Caverna. Dizem que a espada desperta portais antigos... Cuidado nas alturas, ${heroWord('herói', 'heroína')}.`);
     } else if (golemDone && ruinsDone) {
-        lines.push("Você é uma lenda, aventureiro!");
+        lines.push(`Você é uma lenda, ${heroWord('aventureiro', 'aventureira')}!`);
         lines.push("Só falta o maior desafio: a Espada de Cristal aguarda na Caverna de Cristal, além do templo.");
     } else {
-        lines.push("Saudações, aventureiro!");
+        lines.push(`Saudações, ${heroWord('aventureiro', 'aventureira')}!`);
         if (!golemDone) lines.push("O Golem de Pedra ainda guarda o templo a leste, pelo portal roxo. Lembre-se: ele teme o gelo.");
         else lines.push("O templo está livre graças a você!");
         if (!ruinsDone) lines.push("E as Ruínas Antigas, no canto noroeste, ainda guardam um tesouro entre golens.");
@@ -88,10 +88,10 @@ function updateMasonDialogue(npc) {
     const result = handleFetchQuest('bringShards');
     const lines = [];
     if (result === 'done') {
-        lines.push("Os fragmentos que trouxeste reforçaram nossas muralhas. O reino te deve uma, herói!");
+        lines.push("Os fragmentos que você trouxe reforçaram nossas muralhas. O reino te deve uma!");
     } else if (result === 'delivered') {
-        lines.push("Trouxeste os 3 Fragmentos de Pedra! Magnífico!");
-        lines.push("Aceita esta recompensa: 150 de ouro e um bom suprimento de poções.");
+        lines.push("Você trouxe os 3 Fragmentos de Pedra! Magnífico!");
+        lines.push("Aceite esta recompensa: 150 de ouro e um bom suprimento de poções.");
     } else {
         lines.push("Sou o pedreiro da vila. Preciso de 3 Fragmentos de Pedra para reerguer nossas muralhas.");
         lines.push("Os golens de pedra os deixam cair ao serem derrotados — no templo a leste e nas Ruínas Antigas.");
@@ -112,7 +112,7 @@ function updateHermitDialogue(npc) {
     } else if (result === 'done') {
         lines.push("Meu manto está pronto, graças a ti. O vento já não morde tanto.");
         if (q.clearPeaks === 'done') lines.push("Os Picos respiram em paz... mas sentes esse calor? A leste, um portal ardente pulsa entre o gelo. Lá dentro é uma fortaleza de fogo. Isto ainda não acabou.");
-        else lines.push("Ainda ouço uivos e gritos lá fora. Purifica estes picos, herói. E não te aproximes daquele portal quente a leste sem estar pronto.");
+        else lines.push(`Ainda ouço uivos e gritos lá fora. Purifica estes picos, ${heroWord('herói', 'heroína')}. E cuidado com aquele portal quente a leste — só te aproximes dele quando estiveres a postos.`);
     } else {
         lines.push("Um vivo, aqui em cima? Então a Espada de Cristal escolheu bem.");
         lines.push("Vivo nestes picos desde que o portal adormeceu. O gelo trouxe criaturas: lobos brancos, harpias e elementais nascidos do próprio frio.");
@@ -133,11 +133,11 @@ function updateSmithDialogue(npc) {
         lines.push("Três Brasas Eternas! Com elas reacendo a forja rúnica que julgava perdida.");
         lines.push("Toma: 300 de ouro e este Amuleto de Brasa. A chama nele aguça a magia de quem a domina.");
     } else if (result === 'done') {
-        lines.push("A forja arde de novo graças às tuas brasas, herói.");
+        lines.push("A forja arde de novo graças às tuas brasas.");
         if (q.clearFortress === 'done') lines.push("Silenciaste o Senhor das Chamas... mas escuta: além daqui há uma cidadela onde o crepúsculo nunca acaba. O portal selado fica na parede sul, atrás do salão do Senhor — e só se abre para quem pacificou os Picos E esta Fortaleza. É lá que tudo termina.");
         else lines.push("Cuidado com o Senhor das Chamas, lá no fundo. O fogo o alimenta — leva gelo, ou o Terremoto, contra ele.");
     } else {
-        lines.push("Um forasteiro de carne e osso, na minha fortaleza de fogo? Curioso.");
+        lines.push("Gente de carne e osso, na minha fortaleza de fogo? Curioso.");
         lines.push("Fui ferreiro de reis antes que as chamas tomassem tudo. Ainda forjo, e ainda vendo — dá uma olhada nas minhas mercadorias.");
         lines.push("Aqui o fogo não fere quem o domina: as salamandras e o Senhor das Chamas RESISTEM ao fogo. Contra eles, gelo, raio ou o bom e velho Terremoto.");
         lines.push("Cuidado com os diabretes: eles roubam teu ouro e fogem rindo — mas devolvem tudo se caírem.");
@@ -152,7 +152,7 @@ function updateWardenDialogue(npc) {
     const q = player.quests || {};
     const lines = [];
     if (q.clearCitadel === 'done') {
-        lines.push("O crepúsculo se desfez... A aurora voltou ao reino, e eu posso enfim descansar. Obrigada, herói.");
+        lines.push(`O crepúsculo se desfez... A aurora voltou ao reino, e eu posso enfim descansar. Obrigada, ${heroWord('herói', 'heroína')}.`);
     } else {
         lines.push("Então alguém atravessou o fogo e o gelo... Eu guardava esta cidadela quando ainda havia dia.");
         lines.push("O Rei do Crepúsculo drena a luz do reino deste trono, no fundo do labirinto. As sombras que ele criou temem o FOGO; os cavaleiros, o RAIO; os magos do vazio, o GELO.");

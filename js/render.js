@@ -77,6 +77,8 @@ function drawMap() {
         }
     }
 }
+// Sprite-base do protagonista (Fase 16): herói ou aventureira.
+function playerBaseSprite() { return player.heroId === 'heroine' ? 'player_f' : 'player'; }
 // Mapeia o item equipado para o sprite-camada correspondente (ou null).
 function playerArmorSprite() {
     const a = player.equipment && player.equipment.armor;
@@ -91,6 +93,8 @@ function playerHeadSprite() {
     const cls = player.skillChoices && player.skillChoices[3];
     if (cls === 'warrior') return 'head_warrior';
     if (cls === 'mage') return 'head_mage';
+    if (cls === 'hunter') return 'head_hunter';
+    if (cls === 'witch') return 'head_witch';
     return null;
 }
 function playerWeaponSprite() {
@@ -103,8 +107,9 @@ function playerWeaponSprite() {
 }
 // Desenha o herói no mapa em camadas: base + armadura + arma.
 function drawPlayer() {
-    if (!imageCache.player) return;
-    ctx.drawImage(imageCache.player, player.x, player.y, player.size, player.size);
+    const base = imageCache[playerBaseSprite()];
+    if (!base) return;
+    ctx.drawImage(base, player.x, player.y, player.size, player.size);
     const arm = playerArmorSprite();
     if (arm && imageCache[arm]) ctx.drawImage(imageCache[arm], player.x, player.y, player.size, player.size);
     const head = playerHeadSprite();
@@ -119,7 +124,8 @@ function buildPlayerAvatar() {
     c.width = 16; c.height = 16;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    if (imageCache.player) g.drawImage(imageCache.player, 0, 0, 16, 16);
+    const base = imageCache[playerBaseSprite()];
+    if (base) g.drawImage(base, 0, 0, 16, 16);
     const arm = playerArmorSprite();
     if (arm && imageCache[arm]) g.drawImage(imageCache[arm], 0, 0, 16, 16);
     const head = playerHeadSprite();

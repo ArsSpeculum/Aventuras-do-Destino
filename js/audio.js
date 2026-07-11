@@ -3,6 +3,8 @@ let audioContext;
 let musicSource;
 let musicOscillator;
 let musicGain;
+let musicBassOsc;   // voz grave opcional (bass.notes por compasso)
+let musicBassGain;
 let isMusicPlaying = false;
 
 function initAudio() {
@@ -10,14 +12,32 @@ function initAudio() {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
 }
 
-// Trilha melódica própria de cada região (loop de notas em Hz), com timbre,
-// andamento e volume distintos para dar atmosfera. 'default' toca no título.
+// Trilha melódica própria de cada região, com timbre, andamento e volume distintos.
+// Notas em Hz; 0 = pausa (respiro rítmico). Trilhas podem ter uma voz grave opcional
+// (`bass`: uma nota sustentada por compasso de 4 passos) que dá corpo sem virar ruído.
+// As trilhas do título e do início do Ato 1 usam frases de 16 passos (revisão jul/2026);
+// as demais seguem nos loops de 8 — o motor aceita os dois formatos. 'default' = título.
 const musicTracks = {
-    default: { notes: [261, 293, 329, 349, 392, 440, 493, 523], type: 'sine',     interval: 400, gain: 0.09 },
-    forest:  { notes: [392, 440, 523, 440, 392, 349, 392, 440], type: 'triangle', interval: 380, gain: 0.07 },
-    temple:  { notes: [293, 349, 392, 349, 293, 261, 293, 220], type: 'triangle', interval: 520, gain: 0.07 },
-    cave:    { notes: [196, 233, 261, 233, 196, 174, 196, 147], type: 'sine',     interval: 560, gain: 0.08 },
-    ruins:   { notes: [220, 261, 311, 261, 220, 207, 220, 261], type: 'triangle', interval: 460, gain: 0.06 },
+    // Título: acolhedor, arpejo de dó maior subindo e assentando de volta na tônica.
+    default: { notes: [261, 0, 329, 392, 0, 523, 392, 329, 349, 0, 293, 349, 329, 0, 261, 0],
+               type: 'sine', interval: 200, gain: 0.09,
+               bass: { notes: [131, 87, 98, 131], type: 'triangle', gain: 0.045 } },
+    // Floresta: pentatônica saltitante com respiros — trilha entre bosques, manhã clara.
+    forest:  { notes: [392, 0, 440, 523, 0, 523, 587, 523, 440, 0, 392, 349, 392, 440, 0, 0],
+               type: 'triangle', interval: 190, gain: 0.07,
+               bass: { notes: [131, 174, 196, 174], type: 'sine', gain: 0.05 } },
+    // Templo: modo menor solene, frases longas descendo ao baixo — pedra e eco.
+    temple:  { notes: [293, 0, 0, 349, 392, 0, 349, 293, 261, 0, 0, 293, 220, 0, 261, 0],
+               type: 'triangle', interval: 260, gain: 0.07,
+               bass: { notes: [110, 98, 87, 98], type: 'sine', gain: 0.05 } },
+    // Caverna: gotejante e espaçada, muitas pausas — escuridão que responde.
+    cave:    { notes: [196, 0, 233, 0, 261, 0, 233, 196, 0, 174, 0, 196, 147, 0, 0, 0],
+               type: 'sine', interval: 280, gain: 0.08,
+               bass: { notes: [98, 87, 82, 87], type: 'triangle', gain: 0.04 } },
+    // Ruínas: semitons tensos em volta da tônica — vigília entre pedras caídas.
+    ruins:   { notes: [220, 0, 261, 220, 311, 0, 261, 220, 207, 0, 220, 0, 261, 207, 220, 0],
+               type: 'triangle', interval: 230, gain: 0.06,
+               bass: { notes: [110, 104, 110, 82], type: 'sine', gain: 0.04 } },
     swamp:   { notes: [174, 196, 233, 196, 174, 155, 174, 131], type: 'sine',     interval: 620, gain: 0.08 },
     crypt:   { notes: [165, 174, 208, 174, 165, 139, 165, 131], type: 'triangle', interval: 540, gain: 0.07 },
     peaks:   { notes: [523, 587, 659, 587, 523, 494, 440, 494], type: 'sine',     interval: 500, gain: 0.06 }, // agudo e esparso: vento gelado
@@ -40,18 +60,40 @@ function playMusic() {
     musicOscillator.connect(musicGain);
     musicGain.connect(audioContext.destination);
 
-    const notes = track.notes;
-    let noteIndex = 0;
-    const noteLen = (track.interval / 1000) * 0.5;
+    // Voz grave opcional: uma nota longa por compasso (4 passos da melodia),
+    // sustentada baixinho — harmonia de fundo, sem competir com a melodia.
+    if (track.bass) {
+        musicBassOsc = audioContext.createOscillator();
+        musicBassGain = audioContext.createGain();
+        musicBassOsc.type = track.bass.type || 'sine';
+        musicBassOsc.connect(musicBassGain);
+        musicBassGain.connect(audioContext.destination);
+        musicBassGain.gain.setValueAtTime(track.bass.gain || 0.04, audioContext.currentTime);
+        musicBassOsc.frequency.setValueAtTime(track.bass.notes[0], audioContext.currentTime);
+        musicBassOsc.start();
+    }
 
-    musicGain.gain.setValueAtTime(track.gain, audioContext.currentTime);
+    const notes = track.notes;
+    let step = 0;
+    const noteLen = (track.interval / 1000) * 0.55;
+
+    musicGain.gain.setValueAtTime(0, audioContext.currentTime);
 
     musicSource = setInterval(() => {
-        const freq = notes[noteIndex % notes.length];
-        musicOscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
-        musicGain.gain.setTargetAtTime(track.gain, audioContext.currentTime, 0.01);
-        musicGain.gain.setTargetAtTime(0, audioContext.currentTime + noteLen, 0.02);
-        noteIndex++;
+        const freq = notes[step % notes.length];
+        if (freq) {
+            musicOscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+            musicGain.gain.setTargetAtTime(track.gain, audioContext.currentTime, 0.01);
+            musicGain.gain.setTargetAtTime(0, audioContext.currentTime + noteLen, 0.03);
+        } else {
+            // Pausa (nota 0): silencia o passo — dá fraseado em vez de fluxo contínuo.
+            musicGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+        }
+        if (track.bass && step % 4 === 0) {
+            const b = track.bass.notes[(step / 4) % track.bass.notes.length];
+            musicBassOsc.frequency.setTargetAtTime(b, audioContext.currentTime, 0.03);
+        }
+        step++;
     }, track.interval);
 
     musicOscillator.start();
@@ -76,6 +118,15 @@ function stopMusic() {
     if (musicGain) {
         musicGain.disconnect();
         musicGain = null;
+    }
+    if (musicBassOsc) {
+        try { musicBassOsc.stop(); } catch (e) {}
+        musicBassOsc.disconnect();
+        musicBassOsc = null;
+    }
+    if (musicBassGain) {
+        musicBassGain.disconnect();
+        musicBassGain = null;
     }
     isMusicPlaying = false;
 }

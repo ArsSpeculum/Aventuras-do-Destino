@@ -4,10 +4,12 @@ const SAVE_VERSION = 2;
 function createNewPlayer() {
     return {
         x: TILE_SIZE * 2, y: TILE_SIZE * 2, size: TILE_SIZE,
+        heroId: (typeof selectedHero !== 'undefined' ? selectedHero : 'hero'),
         hp: 100, baseMaxHp: 100, mp: 30, maxMp: 30, baseDamage: 5, baseDefense: 0, level: 1, xp: 0,
         xpToNextLevel: 50, gold: 20, isDefending: false, magicPower: 0, deaths: 0,
         inventory: ['small_potion', 'wooden_sword'],
-        spells: ['fireball', 'heal'],
+        spells: (typeof selectedHero !== 'undefined' && selectedHero === 'heroine')
+            ? ['flameblade', 'herbs'] : ['fireball', 'heal'],
         skillChoices: {},
         equipment: { weapon: null, armor: null, accessory: null },
         quests: { defeatGolem: 'active', clearRuins: 'active', clearSwamp: 'active', clearCrypt: 'active' },
@@ -25,6 +27,8 @@ function mergeSavedPlayer(saved) {
     merged.equipment = Object.assign({ weapon: null, armor: null, accessory: null }, saved.equipment);
     merged.quests = Object.assign(createNewPlayer().quests, saved.quests);
     merged.skillChoices = saved.skillChoices || {};
+    // Saves antigos (sem heroId) são sempre do Herói — não herdam o seletor da tela de título.
+    merged.heroId = saved.heroId || 'hero';
     return merged;
 }
 

@@ -35,14 +35,16 @@ function startCombat(enemy) {
         currentCombatEnemy.damage = Math.round(currentCombatEnemy.damage * 1.3);
         currentCombatEnemy.xpReward = Math.round(currentCombatEnemy.xpReward * 2);
         currentCombatEnemy.goldReward = Math.round(currentCombatEnemy.goldReward * 2);
-        currentCombatEnemy.name = 'Élite ' + currentCombatEnemy.name;
+        currentCombatEnemy.name = 'Elite ' + currentCombatEnemy.name;
     }
     currentCombatEnemy.statuses = [];
     currentCombatEnemy.minion = null;
     player.combatStatuses = [];
     player.combatBuffs = [];
+    player.combatImbue = null;
 
     playerCombatAvatar.src = buildPlayerAvatar();
+    playerNameText.textContent = heroName();
     enemyCombatAvatar.src = imageCache[enemy.type].src;
     enemyCombatAvatar.classList.toggle('elite-aura', !!currentCombatEnemy.elite);
     enemyNameText.textContent = currentCombatEnemy.name;
@@ -51,10 +53,11 @@ function startCombat(enemy) {
 }
 
 const STATUS_META = {
-    burn: { icon: '🔥', label: 'Queimando', cls: 'status-burn' },
-    poison: { icon: '☠️', label: 'Envenenado', cls: 'status-poison' },
-    stun: { icon: '💫', label: 'Atordoado', cls: 'status-stun' },
-    freeze: { icon: '❄️', label: 'Congelado', cls: 'status-freeze' }
+    burn: { icon: '🔥', label: 'Queimadura', cls: 'status-burn' },
+    poison: { icon: '☠️', label: 'Veneno', cls: 'status-poison' },
+    stun: { icon: '💫', label: 'Atordoamento', cls: 'status-stun' },
+    freeze: { icon: '❄️', label: 'Congelamento', cls: 'status-freeze' },
+    weaken: { icon: '⬇️', label: 'Enfraquecimento', cls: 'status-generic' }
 };
 // Badges com ícone para status ativos (queimadura, veneno, atordoamento...).
 function statusChips(statuses) {
@@ -63,6 +66,12 @@ function statusChips(statuses) {
         const m = STATUS_META[s.type] || { icon: '❓', label: s.type, cls: 'status-generic' };
         return `<span class="status-chip ${m.cls}">${m.icon} ${m.label}</span>`;
     }).join('');
+}
+// Soma dos enfraquecimentos ativos no inimigo (Maldição da Bruxa, Fase 16):
+// reduz o dano dos ataques dele enquanto o status 'weaken' durar.
+function enemyWeaken() {
+    if (!currentCombatEnemy.statuses) return 0;
+    return currentCombatEnemy.statuses.filter(s => s.type === 'weaken').reduce((t, s) => t + s.amount, 0);
 }
 // Soma dos buffs ativos do jogador de um dado tipo ('attack' | 'defense').
 function combatBuff(type) {
@@ -78,9 +87,16 @@ function buffChips(buffs) {
         return `<span class="status-chip buff-chip">${icon} ${label}</span>`;
     }).join('');
 }
+// Chip da arma imbuída (Espada Flamejante): elemento + golpes restantes.
+const IMBUE_ICONS = { fire: '🔥', ice: '❄️', lightning: '⚡' };
+function imbueChip() {
+    const imb = player.combatImbue;
+    if (!imb) return '';
+    return `<span class="status-chip status-burn">${IMBUE_ICONS[imb.element] || '✨'} Arma Imbuída (${imb.hits})</span>`;
+}
 function updateCombatUI() {
     const stats = getPlayerStats();
-    const playerChips = statusChips(player.combatStatuses) + buffChips(player.combatBuffs);
+    const playerChips = statusChips(player.combatStatuses) + buffChips(player.combatBuffs) + imbueChip();
     playerHPText.innerHTML = `HP: ${player.hp} / ${stats.maxHp} | MP: ${player.mp} / ${player.maxMp}` + (playerChips ? `<br>${playerChips}` : '');
     playerHPBar.style.width = `${(player.hp / stats.maxHp) * 100}%`;
     const minionChip = currentCombatEnemy.minion
@@ -168,7 +184,7 @@ function endCombat(win) {
             epilogue += ` — Nível ${player.level}`;
             epilogue += ` — Missões secundárias: ${sideDone}/${sideTotal}`;
             if (sideDone === sideTotal) epilogue += " — Lenda Eterna: dois atos, e nenhum segredo deixado para trás!";
-            else if (sideDone >= 5) epilogue += " — Herói de Dois Atos: o reino inteiro canta seus feitos.";
+            else if (sideDone >= 5) epilogue += ` — ${heroWord('Herói', 'Heroína')} de Dois Atos: o reino inteiro canta seus feitos.`;
             else if (sideDone >= 3) epilogue += " — Você explorou boa parte dos segredos do reino.";
             else epilogue += " — O reino ainda guarda segredos por explorar.";
             finalTimeText.textContent = epilogue;
@@ -198,7 +214,7 @@ function endCombat(win) {
     }
 
     // Derrota: recarrega o último save (se houver) em vez de apagar o progresso.
-    showNotification("Você foi derrotado!");
+    showNotification(`Você foi ${heroWord('derrotado', 'derrotada')}!`);
     playSfx('defeat');
     combatScreen.style.display = 'none';
     const savedData = localStorage.getItem('adventuresOfDestinySave');
@@ -266,7 +282,7 @@ function startPlayerTurn() {
     const frozen = player.combatStatuses && player.combatStatuses.find(s => s.type === 'freeze');
     if (frozen) {
         player.combatStatuses = player.combatStatuses.filter(s => s.type !== 'freeze');
-        showNotification('Você está congelado e perde o turno!');
+        showNotification(`Você está ${heroWord('congelado', 'congelada')} e perde o turno!`);
         updateCombatUI();
         setCombatButtonsState(false);
         setTimeout(enemyTurn, 1200);
@@ -319,6 +335,17 @@ attackBtn.addEventListener('click', () => {
     const isCrit = Math.random() < PLAYER_CRIT_CHANCE;
     let damage = Math.max(1, rawDamage - currentCombatEnemy.defense);
     if (isCrit) damage = Math.floor(damage * PLAYER_CRIT_MULT);
+    // Ataque imbuído (Fase 16 — Espada Flamejante): o golpe físico ganha o elemento,
+    // explorando fraqueza/resistência como uma magia. Consome 1 dos golpes imbuídos
+    // (mesmo se o lacaio interceptar — o golpe foi desferido).
+    const imb = player.combatImbue;
+    let imbWeak = false;
+    if (imb) {
+        if (currentCombatEnemy.weakness === imb.element) { damage = Math.floor(damage * WEAKNESS_MULT); imbWeak = true; }
+        else if (currentCombatEnemy.resist === imb.element) damage = Math.max(1, Math.floor(damage * RESIST_MULT));
+        imb.hits--;
+        if (imb.hits <= 0) player.combatImbue = null;
+    }
     // O lacaio invocado intercepta o golpe no lugar do chefe.
     if (currentCombatEnemy.minion) {
         hitMinion(damage);
@@ -336,6 +363,9 @@ attackBtn.addEventListener('click', () => {
     showFloatingNumber(enemyCombatDisplay, damage, isCrit ? 'crit' : 'damage');
     if (isCrit) {
         showNotification(`Acerto crítico! ${damage} de dano!`);
+        playSfx('crit');
+    } else if (imbWeak) {
+        showNotification(`O golpe imbuído explora a fraqueza! ${damage} de dano!`);
         playSfx('crit');
     } else {
         showNotification(`Você causou ${damage} de dano!`);
@@ -364,7 +394,7 @@ defendBtn.addEventListener('click', () => {
     if (gained > 0) {
         showNotification(`Você se defende e concentra ${gained} de MP.`);
     } else {
-        showNotification("Você está a defender-se!");
+        showNotification("Você segura firme a guarda!");
     }
     updateCombatUI();
     setTimeout(enemyTurn, 1000);
@@ -379,10 +409,10 @@ function openCombatActionMenu(type) {
             const spell = spells[spellKey];
             const btn = document.createElement('button');
             let label = `${spell.name} (${spell.cost} MP)`;
-            // Dica de fraqueza (★) e de resistência (▽) contra o inimigo atual.
-            if (spell.element && currentCombatEnemy.weakness === spell.element) {
-                label += ' ★';
-            } else if (spell.element && currentCombatEnemy.resist === spell.element) {
+            // Só a RESISTÊNCIA (▽) é sinalizada — os NPCs já a telegrafam e errar nela
+            // frustra. Fraquezas ficam para o jogador descobrir (sem ★ de graça);
+            // o feedback de "explora a fraqueza!" ao acertar é a recompensa da atenção.
+            if (spell.element && currentCombatEnemy.resist === spell.element) {
                 label += ' ▽';
             }
             btn.textContent = label;
@@ -460,12 +490,32 @@ function useMagic(spellKey) {
         lungeAttack('player');
         applyDamageFlash(enemyCombatAvatar);
         showFloatingNumber(enemyCombatDisplay, damage, isWeak ? 'crit' : 'damage');
+        // Roubo de vida (Fase 16 — Instinto Predador): cura uma fração do dano causado.
+        if (spell.lifesteal) {
+            const healed = Math.min(getPlayerStats().maxHp - player.hp, Math.floor(damage * spell.lifesteal));
+            if (healed > 0) {
+                player.hp += healed;
+                showFloatingNumber(playerCombatDisplay, healed, 'heal');
+            }
+        }
         if (isWeak) {
             showNotification(`${spell.name} explora a fraqueza! ${damage} de dano!`);
         } else if (isResisted) {
             showNotification(`${currentCombatEnemy.name} resiste! Só ${damage} de dano.`);
         } else {
             showNotification(`Você usou ${spell.name} e causou ${damage} de dano!`);
+        }
+        // Imbuição (Fase 16 — Espada Flamejante): carrega a arma com o elemento.
+        if (spell.imbue) {
+            player.combatImbue = { element: spell.imbue.element, hits: spell.imbue.hits };
+            const el = { fire: 'fogo', ice: 'gelo', lightning: 'raio' }[spell.imbue.element] || spell.imbue.element;
+            setTimeout(() => showNotification(`Sua arma se imbui de ${el}! Vale pelos próximos ${spell.imbue.hits} ataques.`), 600);
+        }
+        // Maldição (Fase 16): enfraquece os ataques do inimigo por alguns turnos.
+        if (spell.debuff && currentCombatEnemy.statuses && currentCombatEnemy.hp > 0) {
+            currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== 'weaken');
+            currentCombatEnemy.statuses.push({ type: 'weaken', amount: spell.debuff.amount, turns: spell.debuff.turns });
+            setTimeout(() => showNotification(`A maldição drena a força de ${currentCombatEnemy.name}! Ataque -${spell.debuff.amount}.`), 600);
         }
         // Aplica status (queimadura, atordoamento...) ao inimigo, respeitando chance.
         if (spell.status && currentCombatEnemy.statuses && currentCombatEnemy.hp > 0) {
@@ -475,7 +525,7 @@ function useMagic(spellKey) {
             if (!immune && Math.random() < chance) {
                 currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== st.type);
                 currentCombatEnemy.statuses.push({ ...st });
-                const word = st.type === 'burn' ? 'está em chamas!' : (st.type === 'stun' ? 'foi atordoado!' : 'sofre um efeito!');
+                const word = st.type === 'burn' ? 'está em chamas!' : (st.type === 'stun' ? 'cambaleia e perderá o turno!' : 'sofre um efeito!');
                 setTimeout(() => showNotification(`${currentCombatEnemy.name} ${word}`), 600);
             }
         }
@@ -526,8 +576,11 @@ function enemyTurn() {
         let burnTotal = 0;
         currentCombatEnemy.statuses.forEach(st => {
             if (st.type === 'burn') { currentCombatEnemy.hp -= st.damage; burnTotal += st.damage; st.turns--; }
+            else if (st.type === 'weaken') st.turns--; // expira, mas ainda vale para o ataque deste turno
         });
-        currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.turns > 0);
+        // weaken fica até turns < 0: o tique acontece ANTES do ataque do inimigo, então
+        // remover em 0 roubaria o último turno prometido pela Maldição.
+        currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type === 'weaken' ? s.turns >= 0 : s.turns > 0);
         if (burnTotal > 0) {
             showFloatingNumber(enemyCombatDisplay, burnTotal, 'damage');
             applyDamageFlash(enemyCombatAvatar);
@@ -573,7 +626,7 @@ function enemyTurn() {
         const stun = currentCombatEnemy.statuses.find(s => s.type === 'stun');
         if (stun) {
             currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== 'stun');
-            showNotification(`${currentCombatEnemy.name} está atordoado e perde o turno!`);
+            showNotification(`${currentCombatEnemy.name} cambaleia e perde o turno!`);
             updateCombatUI();
             startPlayerTurn();
             return;
@@ -583,7 +636,7 @@ function enemyTurn() {
     // --- Chefe: desencadeia o golpe carregado telegrafado no turno anterior. ---
     if (currentCombatEnemy.charging) {
         currentCombatEnemy.charging = false;
-        let dmg = Math.max(1, Math.floor(currentCombatEnemy.damage * 1.8) - getPlayerStats().defense - combatBuff('defense'));
+        let dmg = Math.max(1, Math.floor((currentCombatEnemy.damage - enemyWeaken()) * 1.8) - getPlayerStats().defense - combatBuff('defense'));
         if (player.isDefending) {
             dmg = Math.max(1, Math.floor(dmg / 2));
             showNotification(`Você defendeu o golpe carregado! Só ${dmg} de dano.`);
@@ -646,7 +699,7 @@ function enemyTurn() {
     }
     currentCombatEnemy.defending = false;
 
-    let damageDealt = Math.max(1, currentCombatEnemy.damage - getPlayerStats().defense - combatBuff('defense'));
+    let damageDealt = Math.max(1, currentCombatEnemy.damage - enemyWeaken() - getPlayerStats().defense - combatBuff('defense'));
     if(player.isDefending) {
         damageDealt = Math.max(1, Math.floor(damageDealt / 2));
         showNotification(`Inimigo atacou! Você defendeu e recebeu ${damageDealt} de dano.`);
@@ -677,8 +730,8 @@ function enemyTurn() {
         if (!alreadyHasIt && Math.random() < (inf.chance || 1)) {
             player.combatStatuses.push({ type: inf.type, turns: inf.turns, damage: inf.damage });
             const inflictMsgs = {
-                poison: "Você foi envenenado! A cura remove o veneno.",
-                freeze: "Você foi congelado! Perderá o próximo turno.",
+                poison: `Você foi ${heroWord('envenenado', 'envenenada')}! A cura remove o veneno.`,
+                freeze: `Você foi ${heroWord('congelado', 'congelada')}! Perderá o próximo turno.`,
                 burn: "Você está em chamas! Vai queimar por alguns turnos."
             };
             setTimeout(() => showNotification(inflictMsgs[inf.type] || "Você sofre um efeito!"), 600);

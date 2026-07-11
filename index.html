@@ -17,10 +17,11 @@
                 <button id="new-game-btn" disabled>Novo Jogo</button>
                 <button id="load-game-btn" disabled>Carregar Jogo</button>
                 <button id="difficulty-btn">Dificuldade: Fácil</button>
+                <button id="hero-btn">Personagem: Herói</button>
                 <button id="music-toggle-btn">Música On/Off</button>
                 <button id="help-btn">Controles</button>
             </div>
-            <p id="loading-text">A carregar...</p>
+            <p id="loading-text">Carregando...</p>
         </div>
 
         <div id="end-screen">
@@ -52,7 +53,7 @@
             </div>
             <div class="hud-section hud-icon-section">
                 <button class="hud-icon-btn" id="icon-inventory-btn" title="Inventário (I)">🎒</button>
-                <button class="hud-icon-btn" id="icon-status-btn" title="Status do herói (C)">🧑</button>
+                <button class="hud-icon-btn" id="icon-status-btn" title="Status do personagem (C)">🧑</button>
                 <button class="hud-icon-btn" id="icon-journal-btn" title="Diário de missões (Q)">📖</button>
                 <button class="hud-icon-btn" id="icon-pause-btn" title="Menu de pausa (ESC)">⚙️</button>
             </div>
@@ -75,7 +76,7 @@
             <div class="help-panel" style="max-width: 560px;">
                 <h2>Aventuras do Destino</h2>
                 <p style="line-height: 2; font-size: 0.8em;">Há muito tempo, a Espada de Cristal mantinha o reino em paz. Quando ela foi roubada e levada às profundezas da Caverna de Cristal, criaturas começaram a surgir das sombras.</p>
-                <p style="line-height: 2; font-size: 0.8em;">Você é o aventureiro escolhido. Atravesse a floresta, prove seu valor no templo e recupere a Espada de Cristal das garras do Golem de Cristal.</p>
+                <p style="line-height: 2; font-size: 0.8em;">O destino escolheu você. Atravesse a floresta, prove seu valor no templo e recupere a Espada de Cristal das garras do Golem de Cristal.</p>
                 <p style="margin-top: 24px; color: #ffeb3b;">Cada inimigo teme um elemento. Descubra quais e lute com estratégia.</p>
                 <button id="intro-start-btn" style="margin-top: 24px; font-family: inherit; padding: 12px 24px; cursor: pointer;">Começar a Jornada</button>
             </div>
@@ -94,7 +95,7 @@
         <div id="status-screen">
             <button class="close-x" id="status-close-btn" title="Fechar">✕</button>
             <div class="help-panel" style="min-width: 360px; text-align: left;">
-                <h2 class="screen-title">🧑 Herói</h2>
+                <h2 class="screen-title">🧑 Personagem</h2>
                 <p id="status-body" style="line-height: 2; font-size: 0.8em;"></p>
                 <div id="status-equipment-slots" class="equip-slots"></div>
                 <p style="text-align: center; margin-top: 16px; color: #ccc;">Pressione 'C' ou 'ESC' para fechar</p>
@@ -116,7 +117,7 @@
                 <p>Mover: Setas ou W A S D</p>
                 <p>Interagir / Confirmar: Enter</p>
                 <p>🎒 Inventário: I (ou clique no ícone)</p>
-                <p>🧑 Status do herói: C (ou clique no ícone)</p>
+                <p>🧑 Status do personagem: C (ou clique no ícone)</p>
                 <p>📖 Diário de missões: Q (ou clique no ícone)</p>
                 <p>⚙️ Menu de pausa: ESC no mapa (ou clique no ícone)</p>
                 <p>Salvar (no mapa): P</p>
@@ -127,7 +128,7 @@
 
         <div id="skill-overlay">
             <div class="help-panel" style="min-width: 420px;">
-                <h2 id="skill-choice-title" class="screen-title">🌟 Caminho do Herói</h2>
+                <h2 id="skill-choice-title" class="screen-title">🌟 Caminho do Destino</h2>
                 <p style="color:#ccc; font-size:0.75em; margin-bottom: 8px;">Escolha um aprimoramento (permanente):</p>
                 <div id="skill-choice-options" class="menu" style="margin-top: 8px;"></div>
             </div>
@@ -212,11 +213,11 @@
                     <ul id="shop-list" class="item-list"></ul>
                 </div>
                 <div class="inventory-section main-section">
-                    <h3>O seu Inventário</h3>
+                    <h3>Seu Inventário</h3>
                     <ul id="player-inventory-shop" class="item-list"></ul>
                 </div>
                 <div class="inventory-section details-section">
-                    <h3>O seu Ouro: <span id="player-gold-shop"></span></h3>
+                    <h3>Seu Ouro: <span id="player-gold-shop"></span></h3>
                     <p id="shop-item-description"></p>
                     <div id="shop-actions">
                         <button id="buy-item-btn" style="display: none;">Comprar</button>
