@@ -133,15 +133,16 @@ const allItems = {
 // dano extra contra inimigos com a fraqueza correspondente.
 const spells = {
     'fireball': { name: "Bola de Fogo", cost: 10, damage: 25, type: 'damage', element: 'fire', status: { type: 'burn', turns: 2, damage: 6 } },
-    'ice': { name: "Lança de Gelo", cost: 12, damage: 28, type: 'damage', element: 'ice' },
+    'ice': { name: "Lança de Gelo", cost: 12, damage: 28, type: 'damage', element: 'ice', status: { type: 'freeze', turns: 1, chance: 0.25 } },
     'bolt': { name: "Raio", cost: 14, damage: 32, type: 'damage', element: 'lightning', status: { type: 'stun', turns: 1, chance: 0.35 } },
     'heal': { name: "Curar", cost: 8, heal: 40, type: 'heal' },
     'empower': { name: "Fortalecer", cost: 12, type: 'buff', buff: { type: 'attack', amount: 8, turns: 3 } },
     // Sem elemento: dano bruto confiável (nenhum inimigo é fraco nem resistirá a ele).
-    'quake': { name: "Terremoto", cost: 20, damage: 45, type: 'damage' },
+    // aoe (Fase 17): magias de ÁREA atingem o lacaio invocado E o chefe (furam a interceptação).
+    'quake': { name: "Terremoto", cost: 20, damage: 45, type: 'damage', aoe: true },
     // Magia suprema (nível 8, Fase 12): sem elemento — dano bruto máximo, confiável
     // contra qualquer fraqueza/resistência (incl. as duas fases do chefe final).
-    'starfall': { name: "Chuva de Estrelas", cost: 35, damage: 70, type: 'damage' },
+    'starfall': { name: "Chuva de Estrelas", cost: 35, damage: 70, type: 'damage', aoe: true },
 
     // --- Fase 16: árvores da Aventureira ---
     // Amazona (base): golpe de fogo que também IMBUI a arma (mecânica nova: os próximos
@@ -151,15 +152,16 @@ const spells = {
     // Buff da Caçadora (escolha do nv3) — contraparte do Fortalecer do Guerreiro.
     'instinct': { name: "Instinto Selvagem", cost: 12, type: 'buff', buff: { type: 'attack', amount: 8, turns: 3 } },
     // nv2 (pré-classe, comum às duas árvores): gelo, como o herói aprende no nv2.
-    'moonarc': { name: "Arco Lunar", cost: 12, damage: 28, type: 'damage', element: 'ice' },
-    // Caçadora: fogo no nv4, roubo de vida no nv6 (lifesteal, mecânica nova), chuva sem elemento no nv8.
-    'firearrow': { name: "Flecha Flamejante", cost: 14, damage: 30, type: 'damage', element: 'fire', status: { type: 'burn', turns: 2, damage: 6 } },
+    'moonarc': { name: "Arco Lunar", cost: 12, damage: 28, type: 'damage', element: 'ice', status: { type: 'freeze', turns: 1, chance: 0.25 } },
+    // Caçadora: raio no nv4 (fogo ela já tem pela Espada Flamejante — Fase 17), roubo
+    // de vida no nv6 (lifesteal) e chuva de área sem elemento no nv8.
+    'stormarrow': { name: "Flecha-Trovão", cost: 14, damage: 30, type: 'damage', element: 'lightning', status: { type: 'stun', turns: 1, chance: 0.3 } },
     'predator': { name: "Instinto Predador", cost: 20, damage: 40, type: 'damage', lifesteal: 0.5 },
-    'arrowstorm': { name: "Chuva de Flechas", cost: 35, damage: 70, type: 'damage' },
+    'arrowstorm': { name: "Chuva de Flechas", cost: 35, damage: 70, type: 'damage', aoe: true },
     // Bruxa: maldição que enfraquece (debuff, mecânica nova) no nv4, raio no nv6, tempestade sem elemento no nv8.
     'hex': { name: "Maldição", cost: 14, damage: 24, type: 'damage', debuff: { amount: 8, turns: 3 } },
     'moonstorm': { name: "Tempestade Lunar", cost: 20, damage: 40, type: 'damage', element: 'lightning', status: { type: 'stun', turns: 1, chance: 0.25 } },
-    'astralstorm': { name: "Tempestade Astral", cost: 35, damage: 70, type: 'damage' }
+    'astralstorm': { name: "Tempestade Astral", cost: 35, damage: 70, type: 'damage', aoe: true }
 };
 
 // Magias aprendidas automaticamente ao atingir cada nível (Fase 16: por protagonista).
@@ -168,7 +170,7 @@ const spells = {
 const spellUnlocks = {
     hero:    { 2: 'ice', 4: 'bolt', 6: 'quake', 8: 'starfall' },
     heroine: { 2: 'moonarc' },
-    hunter:  { 2: 'moonarc', 4: 'firearrow', 6: 'predator', 8: 'arrowstorm' },
+    hunter:  { 2: 'moonarc', 4: 'stormarrow', 6: 'predator', 8: 'arrowstorm' },
     witch:   { 2: 'moonarc', 4: 'hex', 6: 'moonstorm', 8: 'astralstorm' }
 };
 
@@ -390,17 +392,18 @@ const enemyTypes = {
         weakness: 'ice',
         inflicts: { type: 'poison', turns: 2, damage: 4, chance: 0.5 }
     },
-    // --- Ato 2, Fase 10: Picos Congelados (curva acima da Cripta: HP 100–140, dano 16–20) ---
+    // --- Ato 2, Fase 10: Picos Congelados (curva Fase 17: HP 130–175, dano 24–28 —
+    // recalibrada por simulação: o jogador chega aqui nv~8 com armadura 18) ---
     white_wolf: {
         name: 'Lobo Branco',
-        hp: 100, maxHp: 100, damage: 16, defense: 5,
+        hp: 130, maxHp: 130, damage: 24, defense: 5,
         xpReward: 85, goldReward: 24, itemDrop: 'small_potion',
         speed: 2.6, aggroRadius: TILE_SIZE * 5,
         weakness: 'fire'
     },
     harpy: {
         name: 'Harpia',
-        hp: 115, maxHp: 115, damage: 17, defense: 6,
+        hp: 145, maxHp: 145, damage: 25, defense: 6,
         xpReward: 95, goldReward: 28, itemDrop: 'harpy_feather',
         speed: 2.2, aggroRadius: TILE_SIZE * 5,
         weakness: 'lightning',
@@ -408,43 +411,43 @@ const enemyTypes = {
     },
     ice_elemental: {
         name: 'Elemental de Gelo',
-        hp: 140, maxHp: 140, damage: 19, defense: 9,
+        hp: 175, maxHp: 175, damage: 28, defense: 9,
         xpReward: 120, goldReward: 35, itemDrop: 'mana_potion',
         speed: 1.1, aggroRadius: TILE_SIZE * 4,
         weakness: 'fire',
         // Congelado: o jogador perde o próximo turno (chance baixa).
         inflicts: { type: 'freeze', turns: 1, chance: 0.3 }
     },
-    // --- Ato 2, Fase 11: Fortaleza Incandescente (curva acima dos Picos: HP 130–180, dano 20–24) ---
+    // --- Ato 2, Fase 11: Fortaleza Incandescente (curva Fase 17: HP 165–230, dano 29–32) ---
     // resist: elemento ao qual o inimigo é RESISTENTE (−50% de dano mágico) — contraparte de weakness.
     salamander: {
         name: 'Salamandra',
-        hp: 140, maxHp: 140, damage: 20, defense: 7,
+        hp: 185, maxHp: 185, damage: 30, defense: 7,
         xpReward: 110, goldReward: 30, itemDrop: 'ember_core',
         speed: 1.8, aggroRadius: TILE_SIZE * 4,
         weakness: 'ice', resist: 'fire',
         // Queimadura: agora também pode ser infligida ao jogador (tick genérico de DoT).
-        inflicts: { type: 'burn', turns: 2, damage: 8, chance: 0.5 }
+        inflicts: { type: 'burn', turns: 2, damage: 10, chance: 0.5 }
     },
     imp: {
         name: 'Diabrete',
-        hp: 130, maxHp: 130, damage: 20, defense: 5,
+        hp: 165, maxHp: 165, damage: 29, defense: 5,
         xpReward: 100, goldReward: 26, itemDrop: 'small_potion',
         speed: 2.7, aggroRadius: TILE_SIZE * 5,
         weakness: 'lightning',
         // Rouba ouro ao acertar; o ouro roubado é devolvido ao derrotá-lo.
-        stealsGold: 15
+        stealsGold: 25
     },
     magma_knight: {
         name: 'Cavaleiro de Magma',
-        hp: 180, maxHp: 180, damage: 22, defense: 12,
+        hp: 230, maxHp: 230, damage: 32, defense: 12,
         xpReward: 140, goldReward: 40, itemDrop: 'mana_potion',
         speed: 1.0, aggroRadius: TILE_SIZE * 4,
         weakness: 'ice', resist: 'fire', canDefend: true
     },
     flame_lord: {
         name: 'Senhor das Chamas',
-        hp: 300, maxHp: 300, damage: 24, defense: 15,
+        hp: 380, maxHp: 380, damage: 34, defense: 15,
         xpReward: 500, goldReward: 350, itemDrop: null,
         speed: 0.8, aggroRadius: TILE_SIZE * 4,
         isBoss: true, weakness: 'ice', resist: 'fire',
@@ -453,10 +456,11 @@ const enemyTypes = {
         // (o chefe final verdadeiro é o Rei do Crepúsculo, na Cidadela — Fase 12).
         bossDrop: 'runic_sword'
     },
-    // --- Ato 2, Fase 12: Cidadela do Crepúsculo (curva final: HP 160–220, dano 24–28) ---
+    // --- Ato 2, Fase 12: Cidadela do Crepúsculo (curva final Fase 17: HP 210–280,
+    // dano 36–40 — a armadura rúnica é 26; abaixo disso o golpe virava 1–2 de dano) ---
     shade: {
         name: 'Sombra Errante',
-        hp: 160, maxHp: 160, damage: 24, defense: 8,
+        hp: 210, maxHp: 210, damage: 36, defense: 8,
         xpReward: 130, goldReward: 32, itemDrop: 'mana_potion',
         speed: 2.4, aggroRadius: TILE_SIZE * 5,
         weakness: 'fire', resist: 'ice',
@@ -464,7 +468,7 @@ const enemyTypes = {
     },
     void_mage: {
         name: 'Mago do Vazio',
-        hp: 170, maxHp: 170, damage: 25, defense: 9,
+        hp: 220, maxHp: 220, damage: 37, defense: 9,
         xpReward: 150, goldReward: 38, itemDrop: 'mana_potion',
         speed: 1.5, aggroRadius: TILE_SIZE * 4,
         weakness: 'ice', resist: 'lightning', canHeal: true,
@@ -473,14 +477,14 @@ const enemyTypes = {
     },
     dusk_knight: {
         name: 'Cavaleiro do Crepúsculo',
-        hp: 220, maxHp: 220, damage: 27, defense: 14,
+        hp: 280, maxHp: 280, damage: 40, defense: 14,
         xpReward: 180, goldReward: 45, itemDrop: 'large_potion',
         speed: 1.0, aggroRadius: TILE_SIZE * 4,
         weakness: 'lightning', resist: 'fire', canDefend: true
     },
     twilight_king: {
         name: 'Rei do Crepúsculo',
-        hp: 340, maxHp: 340, damage: 26, defense: 16,
+        hp: 420, maxHp: 420, damage: 40, defense: 16,
         xpReward: 0, goldReward: 0, itemDrop: null,
         speed: 0.8, aggroRadius: TILE_SIZE * 4,
         isBoss: true, weakness: 'lightning', resist: 'ice', canDefend: true,
@@ -491,7 +495,7 @@ const enemyTypes = {
     },
     twilight_avatar: {
         name: 'Avatar do Crepúsculo',
-        hp: 320, maxHp: 320, damage: 24, defense: 12,
+        hp: 400, maxHp: 400, damage: 38, defense: 12,
         xpReward: 800, goldReward: 600, itemDrop: null,
         speed: 0.8, aggroRadius: TILE_SIZE * 4,
         // 2ª fase (mágica): fraqueza INVERTIDA em relação ao rei (fogo, não raio),

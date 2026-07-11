@@ -477,13 +477,16 @@ function useMagic(spellKey) {
         const isResisted = spell.element && currentCombatEnemy.resist === spell.element;
         if (isWeak) damage = Math.floor(damage * WEAKNESS_MULT);
         else if (isResisted) damage = Math.max(1, Math.floor(damage * RESIST_MULT));
-        // O lacaio intercepta também as magias (sem fraqueza/resistência própria).
+        // O lacaio intercepta também as magias (sem fraqueza/resistência própria) —
+        // EXCETO as de área (aoe), que atingem o lacaio E seguem até o chefe.
         if (currentCombatEnemy.minion) {
             hitMinion(damage);
-            lungeAttack('player');
-            updateCombatUI();
-            setTimeout(enemyTurn, 1000);
-            return;
+            if (!spell.aoe) {
+                lungeAttack('player');
+                updateCombatUI();
+                setTimeout(enemyTurn, 1000);
+                return;
+            }
         }
         if (currentCombatEnemy.defending) { damage = Math.max(1, Math.floor(damage / 2)); currentCombatEnemy.defending = false; }
         currentCombatEnemy.hp -= damage;
@@ -521,11 +524,11 @@ function useMagic(spellKey) {
         if (spell.status && currentCombatEnemy.statuses && currentCombatEnemy.hp > 0) {
             const st = spell.status;
             const chance = st.chance != null ? st.chance : 1;
-            const immune = st.type === 'stun' && currentCombatEnemy.isBoss; // chefe não atordoa
+            const immune = (st.type === 'stun' || st.type === 'freeze') && currentCombatEnemy.isBoss; // chefe não atordoa nem congela
             if (!immune && Math.random() < chance) {
                 currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== st.type);
                 currentCombatEnemy.statuses.push({ ...st });
-                const word = st.type === 'burn' ? 'está em chamas!' : (st.type === 'stun' ? 'cambaleia e perderá o turno!' : 'sofre um efeito!');
+                const word = st.type === 'burn' ? 'está em chamas!' : (st.type === 'stun' ? 'cambaleia e perderá o turno!' : (st.type === 'freeze' ? 'congela — vai perder o turno!' : 'sofre um efeito!'));
                 setTimeout(() => showNotification(`${currentCombatEnemy.name} ${word}`), 600);
             }
         }
@@ -623,10 +626,12 @@ function enemyTurn() {
 
     // --- Atordoamento: inimigo perde o turno (DoTs já foram aplicados acima). ---
     if (currentCombatEnemy.statuses) {
-        const stun = currentCombatEnemy.statuses.find(s => s.type === 'stun');
+        const stun = currentCombatEnemy.statuses.find(s => s.type === 'stun' || s.type === 'freeze');
         if (stun) {
-            currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== 'stun');
-            showNotification(`${currentCombatEnemy.name} cambaleia e perde o turno!`);
+            currentCombatEnemy.statuses = currentCombatEnemy.statuses.filter(s => s.type !== stun.type);
+            showNotification(stun.type === 'freeze'
+                ? `O gelo prende ${currentCombatEnemy.name} — turno perdido!`
+                : `${currentCombatEnemy.name} cambaleia e perde o turno!`);
             updateCombatUI();
             startPlayerTurn();
             return;
@@ -674,7 +679,7 @@ function enemyTurn() {
     }
     if (aiAction === 'summon') {
         const dm = DIFFICULTY[currentDifficulty] || DIFFICULTY.easy;
-        currentCombatEnemy.minion = { name: 'Lacaio do Vazio', hp: Math.round(40 * dm.enemyHp) };
+        currentCombatEnemy.minion = { name: 'Lacaio do Vazio', hp: Math.round(60 * dm.enemyHp) };
         showNotification(`${currentCombatEnemy.name} invoca um Lacaio do Vazio! Ele intercepta seus golpes!`, 3000);
         playSfx('magic');
         updateCombatUI();
